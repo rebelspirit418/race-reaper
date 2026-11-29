@@ -1,0 +1,49 @@
+{
+  "contact": "Nyx",
+  "nodes": [
+    {
+      "id": "nyx_01",
+      "from": "Nyx",
+      "lines": ["Saw you lose the cops on the harbor bridge.", "Not bad for a new face. Who taught you to drive like that?"],
+      "choices": [
+        { "text": "Nobody. The city did.", "affection": 2, "next": "nyx_02a" },
+        { "text": "Who's asking?", "affection": 0, "next": "nyx_02b" }
+      ],
+      "minReputation": 100
+    },
+    {
+      "id": "nyx_02a",
+      "from": "Nyx",
+      "lines": ["Cute answer. Meet the crew at the old parking garage. Night races start at midnight."],
+      "choices": []
+    },
+    {
+      "id": "nyx_02b",
+      "from": "Nyx",
+      "lines": ["Someone who knows which races pay and which ones get you killed. Old parking garage, midnight."],
+      "choices": []
+    },
+    {
+      "id": "nyx_03",
+      "from": "Nyx",
+      "lines": ["You won. The first boss is watching you now.", "Careful. He doesn't lose quietly."],
+      "choices": [
+        { "text": "Then I'll make it loud.", "affection": 1, "next": "" },
+        { "text": "Worried about me?", "affection": 3, "next": "" }
+      ],
+      "minReputation": 600
+    },
+    {
+      "id": "nyx_04",
+      "from": "Nyx",
+      "lines": ["Rooftop on the east tower. The city looks almost quiet from up there.", "Come up after your race. Just you."],
+      "choices": [
+        { "text": "I'll be there.", "affection": 4, "next": "" },
+        { "text": "Busy tonight.", "affection": -2, "next": "" }
+      ],
+      "minReputation": 1500,
+      "minAffection": 5,
+      "romance": true
+    }
+  ]
+}

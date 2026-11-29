@@ -88,6 +88,26 @@ namespace RaceReaper.Core
         public static bool GrabPressed => (K != null && K.lKey.wasPressedThisFrame) || (G != null && G.rightShoulder.wasPressedThisFrame);
         public static bool DodgePressed => (K != null && K.qKey.wasPressedThisFrame) || (G != null && G.buttonEast.wasPressedThisFrame);
         public static bool JumpPressed => (K != null && K.spaceKey.wasPressedThisFrame) || (G != null && G.buttonSouth.wasPressedThisFrame);
+        // On-foot extras: phone scan/hack, weapons, phone messenger.
+        public static bool ScanPressed => (K != null && K.tabKey.wasPressedThisFrame) || (G != null && G.dpad.up.wasPressedThisFrame);
+        public static bool HackPressed => (K != null && K.eKey.wasPressedThisFrame) || (G != null && G.dpad.right.wasPressedThisFrame);
+        public static bool DrawWeaponPressed => (K != null && K.gKey.wasPressedThisFrame) || (G != null && G.dpad.down.wasPressedThisFrame);
+        public static bool FireHeld => (M != null && M.leftButton.isPressed) || (G != null && G.rightTrigger.isPressed);
+        public static bool AimHeld => (M != null && M.rightButton.isPressed) || (G != null && G.leftTrigger.isPressed);
+        public static bool ReloadPressed => (K != null && K.rKey.wasPressedThisFrame) || (G != null && G.buttonWest.wasPressedThisFrame);
+        public static bool PhonePressed => (K != null && K.pKey.wasPressedThisFrame) || (G != null && G.selectButton.wasPressedThisFrame);
+        public static int ChoicePressed
+        {
+            get
+            {
+                if (K == null) return -1;
+                if (K.digit1Key.wasPressedThisFrame) return 0;
+                if (K.digit2Key.wasPressedThisFrame) return 1;
+                if (K.digit3Key.wasPressedThisFrame) return 2;
+                return -1;
+            }
+        }
+
         public static bool CameraResetPressed => (K != null && K.cKey.wasPressedThisFrame) || (G != null && G.rightStickButton.wasPressedThisFrame);
     }
 }

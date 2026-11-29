@@ -56,7 +56,8 @@ namespace RaceReaper.World
             {
                 sun.transform.rotation = Quaternion.Euler(sunAngle, northAngle, 0f);
                 float above = Mathf.Clamp01(Mathf.Sin(sunAngle * Mathf.Deg2Rad) * 4f);
-                sun.intensity = sunMaxIntensity * above;
+                float cap = Core.GameRules.AllowBrightSun ? sunMaxIntensity : Mathf.Min(sunMaxIntensity, Core.GameRules.MaxSunIntensity);
+                sun.intensity = cap * above;
                 sun.color = sunColor.Evaluate(t);
                 sun.enabled = above > 0.001f;
             }
@@ -72,7 +73,11 @@ namespace RaceReaper.World
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = fogColor.Evaluate(t);
-            RenderSettings.fogDensity = fogDensity.Evaluate(t);
+            float density = fogDensity.Evaluate(t);
+            // Rule R2: daytime (07:30-17:00) is always foggy/overcast, never a clear bright day.
+            if (!Core.GameRules.AllowBrightSun && hour > 7.5f && hour < 17f)
+                density = Mathf.Max(density, Core.GameRules.MinDaytimeFogDensity);
+            RenderSettings.fogDensity = density;
             if (sun) RenderSettings.sun = sun;
         }
 
@@ -90,8 +95,9 @@ namespace RaceReaper.World
         }
 
         // Times: 0.21 = 05:00, 0.27 = 06:30, 0.5 = noon, 0.74 = 17:45, 0.8 = 19:12, 0.85 = 20:24
-        static Gradient DefaultSunColor() => Make((0.21f, "#FF5A2E"), (0.27f, "#FFB070"), (0.5f, "#FFF4E0"), (0.74f, "#FFB060"), (0.8f, "#FF6A30"), (0.85f, "#B03A2A"));
-        static Gradient DefaultAmbient() => Make((0f, "#0B1026"), (0.22f, "#3A2A4A"), (0.5f, "#8FA3B8"), (0.76f, "#7A4A50"), (0.82f, "#2A1E3A"), (1f, "#0B1026"));
-        static Gradient DefaultFog() => Make((0f, "#0E1530"), (0.22f, "#6A4A6A"), (0.5f, "#B8C8D8"), (0.76f, "#D08A60"), (0.82f, "#4A2E4A"), (1f, "#0E1530"));
+        // Rule R2 palette: grey overcast day, purple/magenta sunsets, deep blue nights.
+        static Gradient DefaultSunColor() => Make((0.21f, "#C0508A"), (0.27f, "#D89AA8"), (0.5f, "#C8CCD2"), (0.72f, "#E08A9A"), (0.78f, "#B04AA0"), (0.84f, "#6A2A80"));
+        static Gradient DefaultAmbient() => Make((0f, "#0A0E22"), (0.22f, "#2E2246"), (0.5f, "#6E7884"), (0.74f, "#5A3A64"), (0.82f, "#241A3E"), (1f, "#0A0E22"));
+        static Gradient DefaultFog() => Make((0f, "#0C1228"), (0.22f, "#4E3A62"), (0.5f, "#8C949C"), (0.74f, "#8A4E86"), (0.82f, "#3A2850"), (1f, "#0C1228"));
     }
 }

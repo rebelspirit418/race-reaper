@@ -39,7 +39,7 @@ namespace RaceReaper.World
                 ? Mathf.MoveTowards(Wetness, 1f, wetUpSpeed * rain * Time.deltaTime)
                 : Mathf.MoveTowards(Wetness, 0f, dryDownSpeed * Time.deltaTime);
 
-            Shader.SetGlobalFloat(WetId, Mathf.Max(Wetness, 0.25f)); // streets always a bit wet at night: 2000s look
+            Shader.SetGlobalFloat(WetId, Mathf.Max(Wetness, Core.GameRules.MinStreetWetness)); // streets always a bit wet at night: 2000s look
             Shader.SetGlobalFloat(RainId, rain);
 
             if (rainParticles)

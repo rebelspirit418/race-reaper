@@ -14,6 +14,19 @@ namespace RaceReaper.Core
         public float smoothness = 0.8f;
         public List<string> installedParts = new List<string>();
         public int performanceTier;
+        public List<VinylLayerData> vinyls = new List<VinylLayerData>();
+        public string underglowHex;
+    }
+
+    [Serializable]
+    public class VinylLayerData
+    {
+        public string vinylId;
+        public string colorHex = "#FFFFFF";
+        public float u = 0.5f, v = 0.5f;     // position on the body side (0..1)
+        public float scale = 1f;
+        public float rotation;
+        public bool mirror = true;           // apply to both sides
     }
 
     [Serializable]
@@ -26,6 +39,17 @@ namespace RaceReaper.Core
         public List<string> unlockedParts = new List<string>();
         public List<string> completedRaces = new List<string>();
         public int perkPoints;
+
+        // Phone messenger (R9)
+        public int affection;
+        public List<string> messageNodesDone = new List<string>();
+        public List<string> messageLog = new List<string>();
+
+        // Owned shop items (R8)
+        public List<string> ownedWeapons = new List<string>();
+        public List<string> ownedClothing = new List<string>();
+        public string equippedWeapon;
+        public int hackLevel = 1;
     }
 
     /// <summary>Persistent player progress. Saved as JSON in the user's app data folder.</summary>
