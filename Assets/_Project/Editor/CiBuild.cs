@@ -202,7 +202,6 @@ namespace RaceReaper.EditorTools
         [MenuItem("Race Reaper/Build Windows")]
         public static void BuildWindows()
         {
-            EnableInputSystem();
             PlayerSettings.companyName = "RaceReaper";
             PlayerSettings.productName = "Race Reaper";
             PlayerSettings.defaultIsNativeResolution = true;
