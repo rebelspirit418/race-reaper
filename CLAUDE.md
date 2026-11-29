@@ -33,4 +33,8 @@ Read `docs/DESIGN.md` for the full design.
 | UI | DebugHud (temporary OnGUI), ScreenTransition (2000s flash/glitch/letterbox/static) |
 
 ## Status
-Code written without compiling (no Unity available at the time). First open in Unity may need small fixes.
+Compiles and builds. Windows .exe is produced by GitHub Actions (`.github/workflows/build-windows.yml`, game-ci, Unity 6000.3.27f2).
+The build method in `Assets/_Project/Editor/CiBuild.cs` generates the prototype scene from code. The user does not run Unity locally.
+On build failure, the `report` job pushes the Unity log to the `ci-logs` branch (`errors.txt`, `build.log`): read it with
+`git fetch origin +ci-logs:refs/remotes/origin/ci-logs && git show origin/ci-logs:errors.txt`.
+Never change scripting defines or input handling inside the build method (causes "script class layout is incompatible").
