@@ -10,9 +10,12 @@ namespace RaceReaper.Core
     /// </summary>
     public static class InputReader
     {
-        static Keyboard K => Keyboard.current;
-        static Gamepad G => Gamepad.current;
-        static Mouse M => Mouse.current;
+        /// <summary>Set by UI while a menu has focus; gameplay input then reads as idle.</summary>
+        public static bool Blocked;
+
+        static Keyboard K => Blocked ? null : Keyboard.current;
+        static Gamepad G => Blocked ? null : Gamepad.current;
+        static Mouse M => Blocked ? null : Mouse.current;
 
         public static float Throttle
         {
@@ -107,6 +110,8 @@ namespace RaceReaper.Core
                 return -1;
             }
         }
+
+        public static bool CycleWeaponPressed => (K != null && K.xKey.wasPressedThisFrame) || (G != null && G.dpad.left.wasPressedThisFrame);
 
         public static bool CameraResetPressed => (K != null && K.cKey.wasPressedThisFrame) || (G != null && G.rightStickButton.wasPressedThisFrame);
     }

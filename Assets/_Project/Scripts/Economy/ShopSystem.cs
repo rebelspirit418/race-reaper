@@ -26,6 +26,8 @@ namespace RaceReaper.Economy
             {
                 ShopCategory.Weapon => p.ownedWeapons.Contains(item.payload),
                 ShopCategory.Clothing => p.ownedClothing.Contains(item.payload),
+                ShopCategory.HackUpgrade => p.ownedUpgrades.Contains(item.itemId),
+                ShopCategory.Vinyl => car != null && car.vinyls.Exists(v => v.vinylId == item.payload),
                 ShopCategory.Car => p.garage.Any(c => c.carId == item.payload),
                 ShopCategory.BodyPart or ShopCategory.Performance => car != null && car.installedParts.Contains(item.payload),
                 _ => false
@@ -48,7 +50,7 @@ namespace RaceReaper.Economy
             {
                 case ShopCategory.Weapon: p.ownedWeapons.Add(item.payload); if (string.IsNullOrEmpty(p.equippedWeapon)) p.equippedWeapon = item.payload; break;
                 case ShopCategory.Clothing: p.ownedClothing.Add(item.payload); break;
-                case ShopCategory.HackUpgrade: p.hackLevel++; break;
+                case ShopCategory.HackUpgrade: p.hackLevel++; p.ownedUpgrades.Add(item.itemId); break;
                 case ShopCategory.Car: p.garage.Add(new OwnedCar { carId = item.payload }); break;
                 case ShopCategory.Paint: car.paintHex = item.payload; break;
                 case ShopCategory.Underglow: car.underglowHex = item.payload; break;

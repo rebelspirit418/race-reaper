@@ -51,6 +51,7 @@ namespace RaceReaper.Core
             if (dmg) dmg.RepairFree();
             if (onFootHealth) onFootHealth.Revive();
             switcher.ForceEnter(car);
+            if (Heat.HeatSystem.Instance) Heat.HeatSystem.Instance.ReduceHeat(100000f);
             PlayerProfile.Save();
         }
     }

@@ -44,6 +44,9 @@ namespace RaceReaper.Races
             if (!_playerCarInZone || !race || race.Running) return;
             if (HeatSystem.Instance && HeatSystem.Instance.InPursuit) return;
             if (!InputReader.InteractPressed) return;
+            var career = CareerManager.Instance;
+            var boss = career ? career.BossForRace(race.raceId) : null;
+            if (boss != null && !career.CanChallenge(boss)) return;
             if (!PlayerProfile.TrySpend(entryFee)) return;
             foreach (var r in race.rivals)
             {
@@ -57,8 +60,14 @@ namespace RaceReaper.Races
         {
             if (!showPrompt || !_playerCarInZone || !race || race.Running) return;
             bool hot = HeatSystem.Instance && HeatSystem.Instance.InPursuit;
-            GUI.Label(new Rect(Screen.width / 2f - 200, Screen.height * 0.78f, 400, 30),
-                hot ? $"{title}: lose the cops first" : $"[F] {title}  -  entry ${entryFee}  -  vs {GameRules.OpponentsPerRace} rivals");
+            var career = CareerManager.Instance;
+            var boss = career ? career.BossForRace(race.raceId) : null;
+            string locked = boss != null ? career.LockReason(boss) : null;
+            string text = hot ? $"{title}: lose the cops first"
+                : locked != null ? $"BOSS {boss.displayName}: {locked}"
+                : boss != null ? $"[F] BOSS {boss.displayName}: \"{boss.taunt}\"  -  vs {GameRules.OpponentsPerRace}"
+                : $"[F] {title}  -  entry ${entryFee}  -  vs {GameRules.OpponentsPerRace} rivals";
+            GUI.Label(new Rect(Screen.width / 2f - 300, Screen.height * 0.78f, 600, 30), text);
         }
     }
 }

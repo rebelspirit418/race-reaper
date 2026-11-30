@@ -79,10 +79,45 @@ namespace RaceReaper.Hacking
                     if (w) w.Wreck(Vector3.up * 2f);
                     else if (car) { car.aiInput = null; car.playerControlled = false; }
                     break;
+                case HackType.TrafficLight:
+                    World.TrafficDriver.HoldTraffic(h.transform.position, 45f, 12f);
+                    break;
+                case HackType.Barrier:
+                    foreach (var col in h.GetComponentsInChildren<Collider>()) if (!col.isTrigger) col.enabled = !col.enabled;
+                    foreach (var r in h.GetComponentsInChildren<Renderer>()) r.enabled = !r.enabled;
+                    break;
+                case HackType.SteamPipe:
+                    SteamBurst(h.transform.position);
+                    break;
             }
             h.Hack();
             Points += h.pointsReward;
             PlayerProfile.AddReputation(h.pointsReward / 2);
+        }
+
+        /// <summary>Steam burst: stuns and knocks back everyone nearby and blocks the street for pursuers.</summary>
+        void SteamBurst(Vector3 pos)
+        {
+            foreach (var c in Physics.OverlapSphere(pos, 8f))
+            {
+                var hp = c.GetComponentInParent<Combat.Health>();
+                if (hp && !hp.isPlayer) hp.TakeDamage(10f, gameObject, 3f);
+                var brawler = c.GetComponentInParent<Combat.EnemyBrawler>();
+                if (brawler) brawler.Knockback((c.transform.position - pos).normalized * 6f);
+                var rb = c.attachedRigidbody;
+                if (rb && !rb.isKinematic) rb.AddExplosionForce(rb.mass * 8f, pos, 10f, 1f, ForceMode.Impulse);
+            }
+            var cloud = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            cloud.name = "Steam Cloud";
+            cloud.transform.position = pos + Vector3.up * 2f;
+            cloud.transform.localScale = Vector3.one * 9f;
+            Destroy(cloud.GetComponent<Collider>());
+            var wall = new GameObject("Steam Block");
+            wall.transform.position = pos;
+            var box = wall.AddComponent<BoxCollider>();
+            box.size = new Vector3(10f, 4f, 10f);
+            Destroy(cloud, 6f);
+            Destroy(wall, 6f);
         }
 
         public bool TryUpgrade(int cost)

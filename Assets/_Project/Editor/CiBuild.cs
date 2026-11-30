@@ -8,6 +8,7 @@ using RaceReaper.Player;
 using RaceReaper.Weapons;
 using RaceReaper.Core;
 using RaceReaper.Races;
+using RaceReaper.Customization;
 using RaceReaper.Heat;
 using RaceReaper.UI;
 using RaceReaper.Vehicle;
@@ -154,12 +155,52 @@ namespace RaceReaper.EditorTools
 
             // One open-road sprint vs 3 rivals on the second east-west street.
             var race = BuildSprintRace(city, car);
+            BuildSprintRace(city, car, "boss_wraith_race", "Wraith", 5, 0.97f, 3);
+            var career = systems.AddComponent<CareerManager>();
+
+            // Character extras: outfit, weapon inventory.
+            character.AddComponent<Wardrobe>().bodyRenderers = new[] { character.GetComponent<Renderer>() };
+            character.AddComponent<WeaponInventory>();
+            pursuit.officerMaterial = MakeMat("PoliceUniform", new Color(0.05f, 0.08f, 0.2f), 0.1f, 0.4f);
+
+            // Garage (drive in, E) and street store (walk in, F).
+            var garage = new GameObject("Garage");
+            garage.transform.position = new Vector3(7f, 1.5f, 52f);
+            var gCol = garage.AddComponent<BoxCollider>(); gCol.isTrigger = true; gCol.size = new Vector3(10f, 4f, 12f);
+            garage.AddComponent<GarageMenu>().displayName = "Garage - tuning shop";
+            garage.AddComponent<MapMarker>().kind = MarkerKind.Garage;
+            var gLight = garage.AddComponent<Light>(); gLight.type = LightType.Point; gLight.range = 16f; gLight.intensity = 6f; gLight.color = new Color(0.3f, 0.9f, 1f);
+            var store = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            store.name = "Street Store";
+            store.transform.position = new Vector3(15.5f, 1.2f, 8f);
+            store.transform.localScale = new Vector3(1f, 2.4f, 3f);
+            store.GetComponent<Renderer>().sharedMaterial = MakeMat("StoreSign", new Color(1f, 0.8f, 0.2f), 0f, 0.5f, new Color(1f, 0.7f, 0.1f) * 2f);
+            var sZone = store.AddComponent<SphereCollider>(); sZone.isTrigger = true; sZone.radius = 1.6f;
+            store.AddComponent<ClothingStore>().displayName = "Street store - clothes, weapons, phone kits";
+            store.AddComponent<MapMarker>().kind = MarkerKind.Store;
+            safehouse.gameObject.AddComponent<MapMarker>().kind = MarkerKind.Safehouse;
+
+            // Hackable street props near the start.
+            Prop("Traffic Light", new Vector3(13.5f, 3f, 74f), new Vector3(0.3f, 6f, 0.3f), HackType.TrafficLight, MakeMat("SignalRed", Color.red, 0f, 0.5f, Color.red * 2f));
+            Prop("Security Camera", new Vector3(15.5f, 5f, 30f), new Vector3(0.4f, 0.4f, 0.8f), HackType.Camera, MakeMat("CameraBody", new Color(0.2f, 0.2f, 0.22f), 0.6f, 0.6f));
+            Prop("Barrier", new Vector3(7f, 1f, 140f), new Vector3(12f, 1.2f, 0.4f), HackType.Barrier, MakeMat("BarrierStripes", new Color(0.9f, 0.6f, 0.1f), 0f, 0.4f));
+            Prop("Steam Pipe", new Vector3(-1f, 0.6f, 40f), new Vector3(0.8f, 1.2f, 0.8f), HackType.SteamPipe, MakeMat("Pipe", new Color(0.3f, 0.3f, 0.3f), 0.8f, 0.5f));
+
+            var perks = systems.AddComponent<PerkSystem>();
+            perks.car = car; perks.combo = character.GetComponent<ComboMeter>(); perks.melee = character.GetComponent<MeleeCombat>();
+            perks.footHealth = character.GetComponent<Health>(); perks.phone = character.GetComponent<PhoneHack>();
+            systems.AddComponent<Minimap>();
+            var cutscenes = systems.AddComponent<CutscenePlayer>();
+            var flow = systems.AddComponent<GameFlow>();
             var radioGo = new GameObject("Radio");
             radioGo.AddComponent<AudioSource>();
             var radio = radioGo.AddComponent<RadioSystem>();
             var hudGo = new GameObject("HUD");
             var hud = hudGo.AddComponent<DebugHud>();
-            hud.timeOfDay = tod; hud.radio = radio; hud.switcher = switcher; hud.combo = character.GetComponent<ComboMeter>(); hud.activeRace = race;
+            hud.timeOfDay = tod; hud.radio = radio;
+            flow.radio = radio;
+            var intro = systems.AddComponent<IntroCutscene>();
+            intro.flow = flow; intro.player = car.transform; hud.switcher = switcher; hud.combo = character.GetComponent<ComboMeter>(); hud.activeRace = race;
             new GameObject("Transitions").AddComponent<ScreenTransition>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -253,8 +294,28 @@ namespace RaceReaper.EditorTools
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
             AddCarLights(root.transform, isPlayer);
-            if (isPlayer) { root.AddComponent<TakedownDetector>(); root.AddComponent<PerformanceTuning>(); root.AddComponent<CarDamage>(); }
+            if (isPlayer)
+            {
+                root.AddComponent<TakedownDetector>(); root.AddComponent<PerformanceTuning>(); root.AddComponent<CarDamage>();
+                var custom = root.AddComponent<CarCustomization>();
+                custom.bodyRenderers = root.GetComponentsInChildren<Renderer>().Where(r => r.sharedMaterial == paintMat).ToArray();
+                var ug = root.transform.Find("Underglow");
+                if (ug) custom.underglowLight = ug.GetComponent<Light>();
+                root.AddComponent<SavedLooks>();
+            }
             return c;
+        }
+
+        static void Prop(string name, Vector3 pos, Vector3 size, HackType type, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.position = pos;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            var h = go.AddComponent<Hackable>();
+            h.type = type; h.displayName = name; h.pointsReward = 10;
+            h.highlightRenderer = go.GetComponent<Renderer>();
         }
 
         static GameObject BuildTrafficPrefab()
@@ -270,14 +331,15 @@ namespace RaceReaper.EditorTools
             return prefab;
         }
 
-        static RaceManager BuildSprintRace(CityGridGenerator city, CarController player)
+        static RaceManager BuildSprintRace(CityGridGenerator city, CarController player, string raceId = "neon_sprint_01", string title = "Neon Sprint", int zIndex = 1, float skillBase = 0.85f, int rewardScale = 1)
         {
             float cell = city.blockSize + city.roadWidth;
-            float z = cell + city.roadWidth / 2f;
+            float z = zIndex * cell + city.roadWidth / 2f;
             var nodes = city.RoadNodes.Where(n => Mathf.Abs(n.position.z - z) < 1f).OrderBy(n => n.position.x).ToList();
-            var root = new GameObject("Race - Neon Sprint");
+            var root = new GameObject($"Race - {title}");
             var race = root.AddComponent<RaceManager>();
-            race.raceId = "neon_sprint_01";
+            race.raceId = raceId;
+            race.moneyByPosition = new[] { 3000 * rewardScale, 1500 * rewardScale, 750 * rewardScale };
             race.type = RaceType.Sprint;
             var cps = new System.Collections.Generic.List<RaceCheckpoint>();
             for (int i = 1; i < nodes.Count; i++)
@@ -307,10 +369,10 @@ namespace RaceReaper.EditorTools
             race.rivals = new CarController[GameRules.OpponentsPerRace];
             for (int i = 0; i < race.rivals.Length; i++)
             {
-                var rc = BuildCar(race.gridSlots[i + 1].position + Vector3.up * 0.4f, $"Rival {i + 1}", false, rivalPaint[i % rivalPaint.Length]);
+                var rc = BuildCar(race.gridSlots[i + 1].position + Vector3.up * 0.4f, $"{title} Rival {i + 1}", false, rivalPaint[i % rivalPaint.Length]);
                 rc.transform.rotation = race.gridSlots[i + 1].rotation;
                 var ai = rc.gameObject.AddComponent<RivalAI>();
-                ai.skill = 0.85f + 0.05f * i;
+                ai.skill = skillBase + 0.05f * i;
                 ai.player = player.transform;
                 race.rivals[i] = rc;
             }
@@ -321,7 +383,8 @@ namespace RaceReaper.EditorTools
             trig.isTrigger = true; trig.size = new Vector3(12f, 4f, 14f);
             var starter = zone.AddComponent<RaceStarter>();
             starter.race = race;
-            starter.title = "Neon Sprint";
+            starter.title = title;
+            zone.AddComponent<MapMarker>().kind = raceId.StartsWith("boss_") ? MarkerKind.Boss : MarkerKind.Race;
             var beacon = new GameObject("Start Beacon").AddComponent<Light>();
             beacon.transform.position = zone.transform.position + Vector3.up * 3f;
             beacon.type = LightType.Point; beacon.range = 18f; beacon.intensity = 6f; beacon.color = new Color(1f, 0.3f, 0.8f);

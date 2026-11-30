@@ -50,6 +50,13 @@ namespace RaceReaper.Core
         public List<string> ownedClothing = new List<string>();
         public string equippedWeapon;
         public int hackLevel = 1;
+        public string equippedClothing;
+        public List<string> perks = new List<string>();
+        public List<string> ownedUpgrades = new List<string>();
+        public List<string> seenCutscenes = new List<string>();
+        public float musicVolume = 0.7f;
+        public float sfxVolume = 0.9f;
+        public int qualityLevel = -1;
     }
 
     /// <summary>Persistent player progress. Saved as JSON in the user's app data folder.</summary>

@@ -22,6 +22,22 @@ namespace RaceReaper.World
         public bool Handbrake => false;
         public bool Nitro => false;
 
+        struct Hold { public Vector3 pos; public float radius, until; }
+        static readonly List<Hold> Holds = new List<Hold>();
+
+        /// <summary>Red light from a phone hack: traffic near pos stops for a while.</summary>
+        public static void HoldTraffic(Vector3 pos, float radius, float seconds)
+        {
+            Holds.RemoveAll(h => h.until < Time.time);
+            Holds.Add(new Hold { pos = pos, radius = radius, until = Time.time + seconds });
+        }
+
+        static bool IsHeld(Vector3 p)
+        {
+            foreach (var h in Holds) if (h.until > Time.time && (p - h.pos).sqrMagnitude < h.radius * h.radius) return true;
+            return false;
+        }
+
         CarController _car;
         Vector3 _from, _to;
         bool _hasRoute;
@@ -55,9 +71,9 @@ namespace RaceReaper.World
 
             float wanted = Mathf.Abs(angle) > 25f ? cruiseKmh * 0.45f : cruiseKmh;
             bool blocked = Physics.Raycast(transform.position + Vector3.up * 0.8f + transform.forward * 2.5f, transform.forward, 12f);
-            if (blocked) wanted = 0f;
+            if (blocked || IsHeld(transform.position)) wanted = 0f;
             Throttle = _car.SpeedKmh < wanted ? 0.6f : 0f;
-            Brake = _car.SpeedKmh > wanted + 8f || blocked ? 0.8f : 0f;
+            Brake = _car.SpeedKmh > wanted + 8f || wanted == 0f ? 0.8f : 0f;
         }
 
         void PickNext()
