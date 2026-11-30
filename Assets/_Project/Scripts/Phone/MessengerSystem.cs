@@ -125,28 +125,98 @@ namespace RaceReaper.Phone
             _timer = checkInterval - 1.5f;
         }
 
+        // ---------- mid-2000s slider phone ----------
+
+        GUIStyle _bubble, _meta;
+
         void OnGUI()
         {
+            UI.UiState.EnsureStyles();
+            float sh = Screen.height, k = sh / 1080f;
+            if (_bubble == null)
+            {
+                _bubble = new GUIStyle(UI.UiState.Text) { wordWrap = true, padding = new RectOffset(12, 12, 8, 8) };
+                _meta = new GUIStyle(UI.UiState.Small);
+            }
+            _bubble.fontSize = Mathf.RoundToInt(19 * k);
+            _meta.fontSize = Mathf.RoundToInt(16 * k);
+
             if (!PhoneOpen)
             {
-                if (Pending != null) GUI.Label(new Rect(Screen.width - 220, Screen.height - 150, 200, 30), $"[P] New message: {Pending.from}");
+                if (Pending == null) return;
+                // Toast: envelope + sender, blinking edge.
+                var t = new Rect(Screen.width - 380 * k, sh - 210 * k, 350 * k, 60 * k);
+                UI.UiState.Fill(t, new Color(0.03f, 0.02f, 0.05f, 0.9f));
+                bool blink = Mathf.Repeat(Time.unscaledTime * 2f, 1f) < 0.5f;
+                UI.UiState.Fill(new Rect(t.x, t.y, 6 * k, t.height), blink ? UI.UiState.Accent : UI.UiState.Accent * 0.5f);
+                UI.UiState.Fill(new Rect(t.x + 20 * k, t.y + 17 * k, 34 * k, 24 * k), UI.UiState.Ink);
+                UI.UiState.Fill(new Rect(t.x + 23 * k, t.y + 20 * k, 28 * k, 3 * k), UI.UiState.Accent);
+                UI.UiState.Shadowed(new Rect(t.x + 70 * k, t.y + 6 * k, 280 * k, 26 * k), $"NEW MESSAGE  ·  {Pending.from.ToUpperInvariant()}", _meta, Color.white);
+                UI.UiState.Shadowed(new Rect(t.x + 70 * k, t.y + 30 * k, 280 * k, 26 * k), "[P] OPEN PHONE", _meta, UI.UiState.Accent);
                 return;
             }
-            float w = 360, h = 560;
-            var r = new Rect(Screen.width - w - 30, Screen.height - h - 30, w, h);
-            GUI.Box(r, "PHONE");
-            GUILayout.BeginArea(new Rect(r.x + 12, r.y + 30, w - 24, h - 40));
-            var log = PlayerProfile.Data.messageLog.Where(l => !l.StartsWith("choice:")).Reverse().Take(8).Reverse();
-            foreach (var l in log) GUILayout.Label(l);
+
+            // Body and screen.
+            float w = 420 * k, h = 760 * k;
+            var body = new Rect(Screen.width - w - 40 * k, sh - h - 30 * k, w, h);
+            UI.UiState.Fill(body, new Color(0.06f, 0.06f, 0.07f, 0.97f));
+            UI.UiState.Fill(new Rect(body.x, body.y, body.width, 4 * k), new Color(0.3f, 0.3f, 0.34f));
+            UI.UiState.Fill(new Rect(body.center.x - 40 * k, body.y + 16 * k, 80 * k, 6 * k), new Color(0.18f, 0.18f, 0.2f));   // speaker
+            var screen = new Rect(body.x + 18 * k, body.y + 40 * k, w - 36 * k, h - 130 * k);
+            UI.UiState.Fill(screen, new Color(0.02f, 0.015f, 0.04f));
+
+            // Header: contact, relationship meter.
+            var head = new Rect(screen.x, screen.y, screen.width, 54 * k);
+            UI.UiState.Fill(head, new Color(UI.UiState.Accent.r * 0.3f, UI.UiState.Accent.g * 0.3f, UI.UiState.Accent.b * 0.3f));
+            UI.UiState.Title.fontSize = Mathf.RoundToInt(26 * k);
+            GUI.Label(new Rect(head.x + 14 * k, head.y + 6 * k, 200 * k, 40 * k), "NYX", UI.UiState.Title);
+            int aff = Mathf.Clamp(PlayerProfile.Data.affection, 0, 20);
+            for (int i = 0; i < 10; i++)
+                UI.UiState.Fill(new Rect(head.xMax - (14 + (10 - i) * 13) * k, head.y + 22 * k, 9 * k, 9 * k), i < aff / 2 ? new Color(1f, 0.3f, 0.6f) : new Color(1f, 1f, 1f, 0.12f));
+
+            // Conversation, newest at the bottom.
+            var area = new Rect(screen.x + 10 * k, head.yMax + 10 * k, screen.width - 20 * k, screen.height - head.height - 20 * k);
+            var lines = new List<(bool me, string text)>();
+            foreach (var l in PlayerProfile.Data.messageLog)
+            {
+                if (l.StartsWith("choice:")) continue;
+                bool me = l.StartsWith("You: ");
+                int c = l.IndexOf(": ", StringComparison.Ordinal);
+                lines.Add((me, c >= 0 ? l.Substring(c + 2) : l));
+            }
+            if (Pending != null) foreach (var l in Pending.lines) lines.Add((false, l));
+            float choicesH = Pending != null ? ((Pending.choices?.Length ?? 0) == 0 ? 1 : Pending.choices.Length) * 44 * k + 10 * k : 0f;
+            float y = area.yMax - choicesH;
+            float maxW = area.width * 0.78f;
+            for (int i = lines.Count - 1; i >= 0 && y > area.y + 20 * k; i--)
+            {
+                var (me, text) = lines[i];
+                float bh = _bubble.CalcHeight(new GUIContent(text), maxW);
+                float bw = Mathf.Min(maxW, _bubble.CalcSize(new GUIContent(text)).x + 4 * k);
+                y -= bh + 8 * k;
+                if (y < area.y) break;
+                var r = new Rect(me ? area.xMax - bw : area.x, y, bw, bh);
+                UI.UiState.Fill(r, me ? UI.UiState.Accent * new Color(0.75f, 0.75f, 0.75f, 1f) : new Color(0.16f, 0.13f, 0.22f));
+                _bubble.normal.textColor = me ? Color.white : UI.UiState.Ink;
+                GUI.Label(r, text, _bubble);
+            }
+
+            // Reply options as soft keys.
             if (Pending != null)
             {
-                GUILayout.Space(10);
-                foreach (var l in Pending.lines) GUILayout.Label($"{Pending.from}: {l}");
-                if (Pending.choices != null)
-                    for (int i = 0; i < Pending.choices.Length; i++) GUILayout.Label($"[{i + 1}] {Pending.choices[i].text}");
-                else GUILayout.Label("[F] OK");
+                float cy = area.yMax - choicesH + 10 * k;
+                UI.UiState.Button.fontSize = Mathf.RoundToInt(18 * k);
+                if (Pending.choices == null || Pending.choices.Length == 0)
+                {
+                    if (GUI.Button(new Rect(area.x, cy, area.width, 38 * k), "[F]  OK", UI.UiState.Button)) Complete(Pending, null);
+                }
+                else
+                    for (int i = 0; i < Pending.choices.Length; i++)
+                        if (GUI.Button(new Rect(area.x, cy + i * 44 * k, area.width, 38 * k), $"[{i + 1}]  {Pending.choices[i].text}", UI.UiState.Button))
+                            Complete(Pending, Pending.choices[i]);
             }
-            GUILayout.EndArea();
+            // Keypad hint under the screen.
+            UI.UiState.Shadowed(new Rect(body.x, body.yMax - 70 * k, body.width, 30 * k), "      [P] CLOSE", _meta, new Color(0.6f, 0.6f, 0.65f));
         }
     }
 }
