@@ -36,7 +36,13 @@ namespace RaceReaper.UI
             if (!Open) return;
             Open = false;
             UiState.Close(this);
+            OnClosed();
         }
+
+        protected virtual void OnClosed() { }
+
+        /// <summary>Where the menu panel sits; menus with a 3D preview move it aside.</summary>
+        protected virtual Rect PanelRect => new Rect(Screen.width / 2f - 280, 70, 560, Screen.height - 140);
 
         protected virtual void OnOpened() { }
         protected abstract void DrawBody();
@@ -47,7 +53,7 @@ namespace RaceReaper.UI
             if (Near && !Open && !UiState.AnyOpen)
                 GUI.Label(new Rect(Screen.width / 2f - 150, Screen.height * 0.72f, 300, 28), $"[{openKey}] {displayName}", UiState.Text);
             if (!Open) return;
-            var r = new Rect(Screen.width / 2f - 280, 70, 560, Screen.height - 140);
+            var r = PanelRect;
             GUI.Box(r, GUIContent.none, UiState.Panel);
             GUILayout.BeginArea(new Rect(r.x + 16, r.y + 12, r.width - 32, r.height - 24));
             GUILayout.Label(displayName.ToUpperInvariant(), UiState.Title);

@@ -4,6 +4,7 @@ using RaceReaper.Customization;
 using RaceReaper.Economy;
 using RaceReaper.Vehicle;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace RaceReaper.UI
 {
@@ -30,7 +31,57 @@ namespace RaceReaper.UI
             return p ? p.GetComponent<CarController>() : null;
         }
 
-        protected override void OnOpened() => _status = null;
+        Camera _showCam;
+        Light _key, _rim;
+        float _orbit;
+
+        protected override void OnOpened()
+        {
+            _status = null;
+            _orbit = 200f;
+        }
+
+        protected override void OnClosed()
+        {
+            if (_showCam) Destroy(_showCam.gameObject);
+            if (_key) Destroy(_key.gameObject);
+            if (_rim) Destroy(_rim.gameObject);
+        }
+
+        // Panel on the left so the car stays in view on the right, like a 2000s tuning shop.
+        protected override Rect PanelRect => new Rect(40, 70, 600, Screen.height - 140);
+
+        protected override void Update()
+        {
+            base.Update();
+            if (!Open) return;
+            var car = PlayerCar();
+            if (!car) return;
+            if (!_showCam)
+            {
+                _showCam = new GameObject("Garage Camera").AddComponent<Camera>();
+                _showCam.depth = 40;
+                _showCam.fieldOfView = 38f;
+                _showCam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+                _key = new GameObject("Garage Key Light").AddComponent<Light>();
+                _key.type = LightType.Spot; _key.range = 20f; _key.spotAngle = 60f; _key.intensity = 30f; _key.color = new Color(1f, 0.95f, 0.9f);
+                _rim = new GameObject("Garage Rim Light").AddComponent<Light>();
+                _rim.type = LightType.Point; _rim.range = 9f; _rim.intensity = 6f; _rim.color = UiState.Accent;
+            }
+            // Slow turntable orbit; A/D or arrow keys spin it by hand.
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            float input = kb == null ? 0f : (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1f : 0f);
+            _orbit += (input != 0f ? input * 90f : 12f) * Time.unscaledDeltaTime;
+            Vector3 c = car.transform.position + Vector3.up * 0.7f;
+            Vector3 offset = Quaternion.Euler(0f, car.transform.eulerAngles.y + _orbit, 0f) * new Vector3(0f, 0.9f, -6.8f);
+            // Frame the car right of centre so the panel does not cover it.
+            Vector3 right = Quaternion.Euler(0f, car.transform.eulerAngles.y + _orbit, 0f) * Vector3.right;
+            _showCam.transform.position = c + offset - right * 1.6f;
+            _showCam.transform.rotation = Quaternion.LookRotation(c - right * 1.6f - _showCam.transform.position);
+            _key.transform.position = c + Vector3.up * 6f + offset * 0.4f;
+            _key.transform.rotation = Quaternion.LookRotation(c - _key.transform.position);
+            _rim.transform.position = c - offset * 0.6f + Vector3.up * 1.2f;
+        }
 
         protected override void DrawBody()
         {
