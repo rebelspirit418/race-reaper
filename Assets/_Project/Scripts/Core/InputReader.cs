@@ -98,6 +98,7 @@ namespace RaceReaper.Core
         public static bool FireHeld => (M != null && M.leftButton.isPressed) || (G != null && G.rightTrigger.isPressed);
         public static bool AimHeld => (M != null && M.rightButton.isPressed) || (G != null && G.leftTrigger.isPressed);
         public static bool ReloadPressed => (K != null && K.rKey.wasPressedThisFrame) || (G != null && G.buttonWest.wasPressedThisFrame);
+        public static bool MapPressed => K != null && K.mKey.wasPressedThisFrame;
         public static bool PhonePressed => (K != null && K.pKey.wasPressedThisFrame) || (G != null && G.selectButton.wasPressedThisFrame);
         public static int ChoicePressed
         {

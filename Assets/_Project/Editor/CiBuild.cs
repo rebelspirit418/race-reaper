@@ -185,6 +185,8 @@ namespace RaceReaper.EditorTools
             var career = systems.AddComponent<CareerManager>();
             systems.AddComponent<StoryDirector>();
             systems.AddComponent<Pedestrians>();
+            systems.AddComponent<RaceResults>();
+            systems.AddComponent<CityMap>();
 
             // Character extras: outfit, weapon inventory.
             character.AddComponent<Wardrobe>().bodyRenderers = new[] { character.GetComponent<Renderer>() };
