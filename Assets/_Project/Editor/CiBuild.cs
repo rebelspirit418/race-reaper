@@ -430,6 +430,8 @@ namespace RaceReaper.EditorTools
             var melee = ch.AddComponent<MeleeCombat>();
             melee.combo = combo;
             ch.AddComponent<PhoneHack>();
+            ch.AddComponent<RaceReaper.Animation.ProceduralHumanoid>();
+            ch.AddComponent<RaceReaper.Animation.ProceduralAnimator>();
 
             Directory.CreateDirectory("Assets/_Project/Data/Weapons");
             const string wPath = "Assets/_Project/Data/Weapons/Pistol.asset";

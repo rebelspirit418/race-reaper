@@ -84,6 +84,7 @@ namespace RaceReaper.Combat
             _move.MovementLocked = true;
             FaceNearestEnemy();
             if (animator && !string.IsNullOrEmpty(m.animatorTrigger)) animator.SetTrigger(m.animatorTrigger);
+            Animation.AnimEvents.Fire(gameObject, m.animatorTrigger);
 
             if (isFinisher) Time.timeScale = finisherTimeScale;
             yield return new WaitForSeconds(m.windup);

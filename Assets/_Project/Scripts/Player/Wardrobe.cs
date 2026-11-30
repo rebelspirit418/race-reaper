@@ -26,7 +26,9 @@ namespace RaceReaper.Player
             string hex = DefaultCatalog.ClothingHex(PlayerProfile.Data.equippedClothing);
             if (hex == null || !ColorUtility.TryParseHtmlString(hex, out var c)) return;
             _mpb ??= new MaterialPropertyBlock();
-            foreach (var r in bodyRenderers)
+            var humanoid = GetComponent<Animation.ProceduralHumanoid>();
+            var targets = humanoid && humanoid.ClothRenderers != null ? humanoid.ClothRenderers : bodyRenderers;
+            foreach (var r in targets)
             {
                 if (!r) continue;
                 r.GetPropertyBlock(_mpb);

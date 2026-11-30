@@ -62,6 +62,7 @@ namespace RaceReaper.Player
                     _dodgeDir = move.sqrMagnitude > 0.01f ? move.normalized : -transform.forward;
                     _dodgeTimer = dodgeDuration;
                     if (animator) animator.SetTrigger(DodgeHash);
+                    Animation.AnimEvents.Fire(gameObject, "Dodge");
                 }
             }
 

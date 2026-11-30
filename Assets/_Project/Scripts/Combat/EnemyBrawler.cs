@@ -89,6 +89,7 @@ namespace RaceReaper.Combat
                 if (Time.time >= _nextAttack && d <= attackRange)
                 {
                     if (animator) animator.SetTrigger("Attack");
+                    Animation.AnimEvents.Fire(gameObject, "Attack");
                     _attackHitAt = Time.time + telegraphTime;
                     _nextAttack = Time.time + attackCooldown * Random.Range(0.8f, 1.3f);
                 }

@@ -102,6 +102,7 @@ namespace RaceReaper.Weapons
 
             if (equipped.muzzleFx && muzzle) Destroy(Instantiate(equipped.muzzleFx, muzzle.position, muzzle.rotation, muzzle), 1f);
             if (audioSource && equipped.fireSound) audioSource.PlayOneShot(equipped.fireSound);
+            Animation.AnimEvents.Fire(gameObject, "Fire");
             if (HeatSystem.Instance) HeatSystem.Instance.AddHeat(equipped.heatPerShot);
         }
     }
