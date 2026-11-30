@@ -1,0 +1,7 @@
+1304:2026-11-30T18:53:52.5436084Z Start importing Packages/com.unity.ai.navigation/ValidationExceptions.json using Guid(203bedb65db239c4aa5d9cf073cd3b73) (TextScriptImporter) -> (artifact id: 'b0adf71f88467c8339d665a36ccdf3e8') in 0.001382065 seconds
+1605:2026-11-30T18:54:02.2056063Z [Licensing::Module] Error: Access token is unavailable; failed to update
+2355:2026-11-30T18:54:24.3871656Z Assets/_Project/Scripts/Vehicle/CarBodyMesh.cs(86,37): error CS1503: Argument 1: cannot convert from 'float' to 'UnityEngine.Rendering.MeshUpdateFlags'
+2360:2026-11-30T18:54:24.3878337Z Assets/_Project/Scripts/Vehicle/CarBodyMesh.cs(86,37): error CS1503: Argument 1: cannot convert from 'float' to 'UnityEngine.Rendering.MeshUpdateFlags'
+2363:2026-11-30T18:54:24.3880477Z Assets/_Project/Scripts/Vehicle/CarBodyMesh.cs(86,37): error CS1503: Argument 1: cannot convert from 'float' to 'UnityEngine.Rendering.MeshUpdateFlags'
+2366:2026-11-30T18:54:24.4386013Z Scripts have compiler errors.
+2369:2026-11-30T18:54:24.4387341Z Scripts have compiler errors.
