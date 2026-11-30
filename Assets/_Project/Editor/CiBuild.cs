@@ -173,6 +173,7 @@ namespace RaceReaper.EditorTools
             BuildBossRaces(city, car);
             var career = systems.AddComponent<CareerManager>();
             systems.AddComponent<StoryDirector>();
+            systems.AddComponent<Pedestrians>();
 
             // Character extras: outfit, weapon inventory.
             character.AddComponent<Wardrobe>().bodyRenderers = new[] { character.GetComponent<Renderer>() };
