@@ -2,6 +2,10 @@ using System;
 using System.IO;
 using System.Linq;
 using RaceReaper.Audio;
+using RaceReaper.Combat;
+using RaceReaper.Hacking;
+using RaceReaper.Player;
+using RaceReaper.Weapons;
 using RaceReaper.Heat;
 using RaceReaper.UI;
 using RaceReaper.Vehicle;
@@ -70,13 +74,47 @@ namespace RaceReaper.EditorTools
             var systems = new GameObject("Systems");
             var heat = systems.AddComponent<HeatSystem>();
             heat.player = car.transform;
-            systems.AddComponent<PursuitManager>();
+            var pursuit = systems.AddComponent<PursuitManager>();
+            pursuit.roadSpawnPoints = city.RoadNodes.ToArray();
+            var police = BuildPolicePrefab();
+            foreach (var t in heat.tiers) t.unitPrefabs = new[] { police };
+
+            // On-foot character (starts hidden, F next to the car to get out / in).
+            var character = BuildCharacter(car.transform.position + new Vector3(-2.5f, 0.2f, 0f));
+            var footCamGo = new GameObject("Foot Camera");
+            footCamGo.tag = "MainCamera";
+            footCamGo.AddComponent<Camera>().farClipPlane = 1500f;
+            footCamGo.AddComponent<AudioListener>();
+            var orbit = footCamGo.AddComponent<OrbitCamera>();
+            orbit.target = character.transform;
+            character.GetComponent<OnFootController>().cameraTransform = footCamGo.transform;
+            footCamGo.SetActive(false);
+
+            var switcher = systems.AddComponent<VehicleSwitcher>();
+            switcher.character = character.GetComponent<OnFootController>();
+            switcher.currentCar = car;
+            switcher.carCamera = chase;
+            switcher.footCamera = orbit;
+
+            // Hackable ATMs near the start (Tab to scan, E to hack: money + heat).
+            var atmMat = MakeMat("AtmScreen", new Color(0.1f, 0.8f, 0.9f), 0f, 0.6f);
+            for (int i = 0; i < 4; i++)
+            {
+                var atm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                atm.name = "ATM";
+                atm.transform.position = new Vector3(15.5f, 1f, 12f + i * 14f);
+                atm.transform.localScale = new Vector3(0.6f, 2f, 1f);
+                atm.GetComponent<Renderer>().sharedMaterial = atmMat;
+                var h = atm.AddComponent<Hackable>();
+                h.type = HackType.Atm; h.displayName = "ATM"; h.moneyReward = 500; h.pointsReward = 15;
+                h.highlightRenderer = atm.GetComponent<Renderer>();
+            }
             var radioGo = new GameObject("Radio");
             radioGo.AddComponent<AudioSource>();
             var radio = radioGo.AddComponent<RadioSystem>();
             var hudGo = new GameObject("HUD");
             var hud = hudGo.AddComponent<DebugHud>();
-            hud.timeOfDay = tod; hud.radio = radio;
+            hud.timeOfDay = tod; hud.radio = radio; hud.switcher = switcher; hud.combo = character.GetComponent<ComboMeter>();
             new GameObject("Transitions").AddComponent<ScreenTransition>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -84,10 +122,10 @@ namespace RaceReaper.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static CarController BuildCar(Vector3 pos)
+        static CarController BuildCar(Vector3 pos, string name = "Player Car", bool isPlayer = true, Color? paint = null)
         {
-            var root = new GameObject("Player Car");
-            root.tag = "Player";
+            var root = new GameObject(name);
+            if (isPlayer) root.tag = "Player";
             root.transform.position = pos;
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = 1350f;
@@ -100,7 +138,7 @@ namespace RaceReaper.EditorTools
             body.transform.SetParent(root.transform, false);
             body.transform.localPosition = new Vector3(0, 0.55f, 0);
             body.transform.localScale = new Vector3(1.85f, 0.55f, 4.4f);
-            body.GetComponent<Renderer>().sharedMaterial = MakeMat("CarPaint", new Color(0.35f, 0.05f, 0.45f), 0.8f, 0.9f);
+            body.GetComponent<Renderer>().sharedMaterial = MakeMat(isPlayer ? "CarPaint" : name.Replace(" ", "") + "Paint", paint ?? new Color(0.35f, 0.05f, 0.45f), 0.8f, 0.9f);
             var cabin = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cabin.name = "Cabin";
             cabin.transform.SetParent(root.transform, false);
@@ -116,7 +154,7 @@ namespace RaceReaper.EditorTools
             c.centerOfMass = com;
             Vector3[] p = { new Vector3(-0.85f, 0.35f, 1.4f), new Vector3(0.85f, 0.35f, 1.4f), new Vector3(-0.85f, 0.35f, -1.35f), new Vector3(0.85f, 0.35f, -1.35f) };
             c.wheels = new Wheel[4];
-            var tireMat = MakeMat("Tire", new Color(0.02f, 0.02f, 0.02f), 0f, 0.3f);
+            var tireMat = MakeMat(isPlayer ? "Tire" : name.Replace(" ", "") + "Tire", new Color(0.02f, 0.02f, 0.02f), 0f, 0.3f);
             for (int i = 0; i < 4; i++)
             {
                 var wGo = new GameObject($"WheelCollider_{i}");
@@ -146,8 +184,60 @@ namespace RaceReaper.EditorTools
 
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
-            root.AddComponent<TakedownDetector>();
+            if (isPlayer) root.AddComponent<TakedownDetector>();
             return c;
+        }
+
+        static GameObject BuildPolicePrefab()
+        {
+            Directory.CreateDirectory("Assets/_Project/Prefabs");
+            var car = BuildCar(new Vector3(0, -100, 0), "Police Interceptor", false, new Color(0.03f, 0.03f, 0.05f));
+            car.motorTorque = 2000f;
+            car.maxSpeedKmh = 245f;
+            var go = car.gameObject;
+            go.AddComponent<Wreckable>().isPolice = true;
+            go.AddComponent<Heat.PursuitAI>();
+            var red = new GameObject("Light Red").AddComponent<Light>();
+            red.transform.SetParent(go.transform, false);
+            red.transform.localPosition = new Vector3(-0.4f, 1.4f, -0.3f);
+            red.color = Color.red; red.range = 12f; red.intensity = 4f;
+            var blue = new GameObject("Light Blue").AddComponent<Light>();
+            blue.transform.SetParent(go.transform, false);
+            blue.transform.localPosition = new Vector3(0.4f, 1.4f, -0.3f);
+            blue.color = new Color(0.2f, 0.4f, 1f); blue.range = 12f; blue.intensity = 4f;
+            const string path = "Assets/_Project/Prefabs/PoliceInterceptor.prefab";
+            AssetDatabase.DeleteAsset(path);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            UnityEngine.Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        static GameObject BuildCharacter(Vector3 pos)
+        {
+            var ch = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            ch.name = "Driver On Foot";
+            UnityEngine.Object.DestroyImmediate(ch.GetComponent<CapsuleCollider>());
+            ch.transform.position = pos + Vector3.up;
+            var cc = ch.AddComponent<CharacterController>();
+            cc.height = 1.85f; cc.radius = 0.35f; cc.center = Vector3.zero;
+            ch.GetComponent<Renderer>().sharedMaterial = MakeMat("Hoodie", new Color(0.08f, 0.08f, 0.1f), 0f, 0.3f);
+            ch.AddComponent<Health>().isPlayer = true;
+            ch.AddComponent<OnFootController>();
+            var combo = ch.AddComponent<ComboMeter>();
+            var melee = ch.AddComponent<MeleeCombat>();
+            melee.combo = combo;
+            ch.AddComponent<PhoneHack>();
+
+            Directory.CreateDirectory("Assets/_Project/Data/Weapons");
+            const string wPath = "Assets/_Project/Data/Weapons/Pistol.asset";
+            AssetDatabase.DeleteAsset(wPath);
+            var pistol = ScriptableObject.CreateInstance<WeaponDefinition>();
+            pistol.weaponId = "pistol_9mm"; pistol.displayName = "9mm Pistol"; pistol.weaponClass = WeaponClass.Pistol;
+            AssetDatabase.CreateAsset(pistol, wPath);
+            var weapons = ch.AddComponent<WeaponHandler>();
+            weapons.equipped = pistol;
+            weapons.melee = melee;
+            return ch;
         }
 
         static Material MakeMat(string name, Color color, float metallic, float smoothness)
