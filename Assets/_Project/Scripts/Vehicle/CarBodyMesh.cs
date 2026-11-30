@@ -83,7 +83,7 @@ namespace RaceReaper.Vehicle
             mesh.subMeshCount = 2;
             mesh.SetTriangles(paint, 0);
             mesh.SetTriangles(glass, 1);
-            mesh.RecalculateNormals(50f);
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
             return mesh;
