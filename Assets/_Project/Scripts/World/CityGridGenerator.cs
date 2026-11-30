@@ -33,6 +33,8 @@ namespace RaceReaper.World
         public Material markingMaterial;
         public Material lampPoleMaterial;
         public Material lampHeadMaterial;
+        public Mesh lampConeMesh;                // soft light cone under each street lamp
+        public Material lampConeMaterial;
         public Material[] neonMaterials;
         public Material beaconMaterial;          // red aircraft lights on tall roofs
         public Material roofGearMaterial;        // AC units, stair huts, masts
@@ -342,6 +344,18 @@ namespace RaceReaper.World
 
         void AddLampLight(Transform root, Vector3 pos)
         {
+            if (lampConeMesh && lampConeMaterial)
+            {
+                var cone = new GameObject("Lamp Cone");
+                cone.transform.SetParent(root, false);
+                cone.transform.localPosition = pos - Vector3.up * 0.2f;
+                cone.transform.localScale = new Vector3(3.2f, pos.y - 0.1f, 3.2f);
+                cone.AddComponent<MeshFilter>().sharedMesh = lampConeMesh;
+                var mr = cone.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = lampConeMaterial;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
             var go = new GameObject("Lamp");
             go.transform.SetParent(root, false);
             go.transform.localPosition = pos;

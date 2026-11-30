@@ -87,6 +87,8 @@ namespace RaceReaper.EditorTools
             };
             city.parkedCarPrefabs = BuildParkedCars();
             city.parkingChance = 0.18f;
+            city.lampConeMesh = ConeMesh();
+            city.lampConeMaterial = Additive("LampCone", new Color(0.5f, 0.36f, 0.2f, 0.28f));
             city.lampHeadMaterial = MakeMat("LampHead", new Color(1f, 0.8f, 0.5f), 0f, 0.5f, new Color(1f, 0.72f, 0.4f) * 6f);
             city.neonMaterials = new[]
             {
@@ -352,6 +354,7 @@ namespace RaceReaper.EditorTools
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
             AddCarLights(root.transform, isPlayer, shape, model == null);
+            AddCarGlow(root.transform, model != null ? model.bounds : new Bounds(new Vector3(0f, 0.6f, 0f), new Vector3(1.86f, 1.2f, shape.length)), isPlayer);
             if (isPlayer)
             {
                 root.AddComponent<TakedownDetector>(); root.AddComponent<PerformanceTuning>(); root.AddComponent<CarDamage>();
@@ -925,6 +928,117 @@ namespace RaceReaper.EditorTools
                 UnityEngine.Object.DestroyImmediate(go);
             }
             return list.ToArray();
+        }
+
+
+        // ---------- light volumes and trails ----------
+
+        static Mesh _cone;
+        /// <summary>Open cone, apex at the origin, opening along -Y with radius 1 at depth 1.</summary>
+        static Mesh ConeMesh()
+        {
+            if (_cone) return _cone;
+            const string path = "Assets/_Project/Art/Meshes/LightCone.asset";
+            AssetDatabase.DeleteAsset(path);
+            const int seg = 24;
+            var v = new System.Collections.Generic.List<Vector3> { Vector3.zero };
+            var uv = new System.Collections.Generic.List<Vector2> { new Vector2(0.5f, 1f) };
+            var tri = new System.Collections.Generic.List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i / (float)seg * Mathf.PI * 2f;
+                v.Add(new Vector3(Mathf.Cos(a), -1f, Mathf.Sin(a)));
+                uv.Add(new Vector2(i / (float)seg, 0f));
+            }
+            for (int i = 1; i <= seg; i++) { tri.Add(0); tri.Add(i + 1); tri.Add(i); tri.Add(0); tri.Add(i); tri.Add(i + 1); }
+            var m = new Mesh { name = "LightCone" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
+            // Vertex alpha: bright at the lamp, fading out at the far end.
+            var cols = new Color[v.Count];
+            cols[0] = Color.white;
+            for (int i = 1; i < v.Count; i++) cols[i] = new Color(0f, 0f, 0f, 0f);   // additive: black = invisible
+            m.colors = cols;
+            m.RecalculateBounds();
+            Directory.CreateDirectory("Assets/_Project/Art/Meshes");
+            AssetDatabase.CreateAsset(m, path);
+            return _cone = m;
+        }
+
+        /// <summary>Additive unlit material (light cones, trails, underglow strips).</summary>
+        static Material Additive(string name, Color color)
+        {
+            if (MatCache.TryGetValue(name, out var cached) && cached) return cached;
+            string path = $"Assets/_Project/Art/Materials/{name}.mat";
+            AssetDatabase.DeleteAsset(path);
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var m = new Material(shader) { name = name };
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 2f);                // additive
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", 0f);
+            m.SetFloat("_ColorMode", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            m.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(m, path);
+            MatCache[name] = m;
+            return m;
+        }
+
+        static GameObject Cone(Transform parent, Vector3 localPos, Quaternion localRot, float radius, float length, Material mat)
+        {
+            var go = new GameObject("Light Cone");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = new Vector3(radius, length, radius);
+            go.AddComponent<MeshFilter>().sharedMesh = ConeMesh();
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return go;
+        }
+
+        /// <summary>Headlight beams, tail-light trails and a glowing underglow strip on a car.</summary>
+        static void AddCarGlow(Transform car, Bounds body, bool underglow)
+        {
+            float front = body.max.z - 0.05f, back = body.min.z + 0.05f;
+            var beam = Additive("HeadBeam", new Color(0.55f, 0.52f, 0.45f, 0.35f));
+            foreach (float x in new[] { -0.55f, 0.55f })
+                Cone(car, new Vector3(x, 0.62f, front), Quaternion.Euler(-82f, 0f, 0f), 1.6f, 9f, beam);
+
+            var trailMat = Additive("TailTrail", new Color(1f, 0.06f, 0.08f, 0.9f));
+            var trails = new System.Collections.Generic.List<TrailRenderer>();
+            foreach (float x in new[] { -0.6f, 0.6f })
+            {
+                var t = new GameObject("Tail Trail").AddComponent<TrailRenderer>();
+                t.transform.SetParent(car, false);
+                t.transform.localPosition = new Vector3(x, 0.72f, back);
+                t.time = 0.22f; t.minVertexDistance = 0.3f;
+                t.widthCurve = new AnimationCurve(new Keyframe(0f, 0.16f), new Keyframe(1f, 0f));
+                t.sharedMaterial = trailMat;
+                t.emitting = false;
+                t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                trails.Add(t);
+            }
+            var tt = car.gameObject.AddComponent<TailTrails>();
+            tt.car = car.GetComponent<CarController>();
+            tt.trails = trails.ToArray();
+
+            if (underglow)
+            {
+                var strip = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                strip.name = "Underglow Strip";
+                UnityEngine.Object.DestroyImmediate(strip.GetComponent<Collider>());
+                strip.transform.SetParent(car, false);
+                strip.transform.localPosition = new Vector3(0f, 0.05f, body.center.z);
+                strip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                strip.transform.localScale = new Vector3(body.size.x * 1.15f, body.size.z * 1.05f, 1f);
+                strip.GetComponent<Renderer>().sharedMaterial = Additive("UnderglowStrip", new Color(0.55f, 0.2f, 1f, 0.55f));
+            }
         }
 
         const string KenneyRoads = "Assets/ThirdParty/Kenney/CityKitRoads/";
