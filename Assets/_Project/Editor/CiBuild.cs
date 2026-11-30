@@ -31,6 +31,7 @@ namespace RaceReaper.EditorTools
         public static void GenerateScene()
         {
             EnsureUrp();
+            MatCache.Clear();
             Directory.CreateDirectory("Assets/_Project/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -53,8 +54,19 @@ namespace RaceReaper.EditorTools
             var cityGo = new GameObject("City");
             var city = cityGo.AddComponent<CityGridGenerator>();
             city.blocksX = 6; city.blocksZ = 6;
-            city.roadMaterial = MakeMat("Road", new Color(0.06f, 0.06f, 0.07f), 0.1f, 0.85f);
-            city.buildingMaterial = MakeMat("Building", new Color(0.12f, 0.12f, 0.15f), 0.2f, 0.4f);
+            city.roadMaterial = MakeMat("Road", new Color(0.035f, 0.035f, 0.04f), 0.3f, 0.78f);
+            city.buildingMaterial = MakeWindowMaterial();
+            city.sidewalkMaterial = MakeMat("Sidewalk", new Color(0.16f, 0.16f, 0.18f), 0f, 0.45f);
+            city.markingMaterial = MakeMat("Marking", new Color(0.85f, 0.85f, 0.8f), 0f, 0.5f, new Color(0.25f, 0.25f, 0.22f));
+            city.lampPoleMaterial = MakeMat("LampPole", new Color(0.05f, 0.05f, 0.06f), 0.8f, 0.5f);
+            city.lampHeadMaterial = MakeMat("LampHead", new Color(1f, 0.8f, 0.5f), 0f, 0.5f, new Color(1f, 0.72f, 0.4f) * 6f);
+            city.neonMaterials = new[]
+            {
+                MakeMat("NeonPink", new Color(1f, 0.2f, 0.7f), 0f, 0.5f, new Color(1f, 0.2f, 0.7f) * 5f),
+                MakeMat("NeonCyan", new Color(0.2f, 0.9f, 1f), 0f, 0.5f, new Color(0.2f, 0.9f, 1f) * 5f),
+                MakeMat("NeonPurple", new Color(0.6f, 0.25f, 1f), 0f, 0.5f, new Color(0.6f, 0.25f, 1f) * 5f),
+                MakeMat("NeonRed", new Color(1f, 0.15f, 0.15f), 0f, 0.5f, new Color(1f, 0.15f, 0.15f) * 5f),
+            };
             city.Generate();
 
             // Car
@@ -69,6 +81,8 @@ namespace RaceReaper.EditorTools
             var chase = camGo.AddComponent<ChaseCamera>();
             chase.target = car;
             camGo.transform.position = car.transform.position + new Vector3(0, 3, -7);
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            BuildPostFx();
 
             // Systems
             var systems = new GameObject("Systems");
@@ -83,7 +97,9 @@ namespace RaceReaper.EditorTools
             var character = BuildCharacter(car.transform.position + new Vector3(-2.5f, 0.2f, 0f));
             var footCamGo = new GameObject("Foot Camera");
             footCamGo.tag = "MainCamera";
-            footCamGo.AddComponent<Camera>().farClipPlane = 1500f;
+            var footCam = footCamGo.AddComponent<Camera>();
+            footCam.farClipPlane = 1500f;
+            footCam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             footCamGo.AddComponent<AudioListener>();
             var orbit = footCamGo.AddComponent<OrbitCamera>();
             orbit.target = character.transform;
@@ -184,6 +200,7 @@ namespace RaceReaper.EditorTools
 
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
+            AddCarLights(root.transform, isPlayer);
             if (isPlayer) root.AddComponent<TakedownDetector>();
             return c;
         }
@@ -240,8 +257,121 @@ namespace RaceReaper.EditorTools
             return ch;
         }
 
-        static Material MakeMat(string name, Color color, float metallic, float smoothness)
+        static void AddCarLights(Transform car, bool underglow)
         {
+            var head = MakeMat("Headlight", Color.white, 0f, 0.9f, new Color(1f, 0.95f, 0.85f) * 8f);
+            var tail = MakeMat("Taillight", new Color(0.6f, 0f, 0f), 0f, 0.9f, new Color(1f, 0.05f, 0.05f) * 6f);
+            foreach (float x in new[] { -0.65f, 0.65f })
+            {
+                Box(car, $"Headlight", new Vector3(x, 0.6f, 2.21f), new Vector3(0.45f, 0.14f, 0.04f), head);
+                Box(car, $"Taillight", new Vector3(x, 0.65f, -2.21f), new Vector3(0.5f, 0.12f, 0.04f), tail);
+            }
+            var spot = new GameObject("Headlight Beam").AddComponent<Light>();
+            spot.transform.SetParent(car, false);
+            spot.transform.localPosition = new Vector3(0, 0.7f, 2.3f);
+            spot.transform.localRotation = Quaternion.Euler(8f, 0, 0);
+            spot.type = LightType.Spot; spot.range = 45f; spot.spotAngle = 70f; spot.intensity = 6f;
+            spot.color = new Color(1f, 0.95f, 0.85f);
+            var rear = new GameObject("Tail Glow").AddComponent<Light>();
+            rear.transform.SetParent(car, false);
+            rear.transform.localPosition = new Vector3(0, 0.6f, -2.6f);
+            rear.type = LightType.Point; rear.range = 5f; rear.intensity = 2f; rear.color = Color.red;
+            if (underglow)
+            {
+                var ug = new GameObject("Underglow").AddComponent<Light>();
+                ug.transform.SetParent(car, false);
+                ug.transform.localPosition = new Vector3(0, 0.15f, 0);
+                ug.type = LightType.Point; ug.range = 5f; ug.intensity = 4f; ug.color = new Color(0.6f, 0.2f, 1f);
+            }
+        }
+
+        static void Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+        {
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            b.name = name;
+            UnityEngine.Object.DestroyImmediate(b.GetComponent<Collider>());
+            b.transform.SetParent(parent, false);
+            b.transform.localPosition = pos;
+            b.transform.localScale = size;
+            b.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        /// <summary>2000s grading: strong bloom on lights, ACES, crushed contrast, slight desaturation, vignette, fringe.</summary>
+        static void BuildPostFx()
+        {
+            const string path = "Assets/_Project/Settings/PostFx.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            var bloom = profile.Add<Bloom>(true);
+            bloom.intensity.Override(1.4f); bloom.threshold.Override(0.8f); bloom.scatter.Override(0.75f);
+            var tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+            var ca = profile.Add<ColorAdjustments>(true);
+            ca.postExposure.Override(0.4f); ca.contrast.Override(20f); ca.saturation.Override(-10f);
+            ca.colorFilter.Override(new Color(0.92f, 0.88f, 1f));
+            var vig = profile.Add<Vignette>(true);
+            vig.intensity.Override(0.33f);
+            var chroma = profile.Add<ChromaticAberration>(true);
+            chroma.intensity.Override(0.12f);
+            foreach (var comp in profile.components) AssetDatabase.AddObjectToAsset(comp, profile);
+            AssetDatabase.SaveAssets();
+            var vol = new GameObject("Post FX").AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.sharedProfile = profile;
+        }
+
+        /// <summary>Procedural skyscraper facade: dark wall, glass windows, about a third lit warm or cool.</summary>
+        static Material MakeWindowMaterial()
+        {
+            const int cells = 8, cellPx = 32, size = cells * cellPx;
+            var baseTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var emiTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var rng = new System.Random(1234);
+            Color wall = new Color(0.07f, 0.075f, 0.09f), glass = new Color(0.03f, 0.04f, 0.06f);
+            Color[] litColors = { new Color(1f, 0.75f, 0.45f), new Color(0.65f, 0.8f, 1f), new Color(1f, 0.9f, 0.7f), new Color(0.8f, 0.5f, 1f) };
+            for (int cy = 0; cy < cells; cy++)
+                for (int cx = 0; cx < cells; cx++)
+                {
+                    bool lit = rng.NextDouble() < 0.35;
+                    Color lc = litColors[rng.Next(litColors.Length)] * (float)(0.5 + rng.NextDouble() * 0.5);
+                    for (int y = 0; y < cellPx; y++)
+                        for (int x = 0; x < cellPx; x++)
+                        {
+                            bool isWindow = x >= 5 && x < cellPx - 5 && y >= 7 && y < cellPx - 4;
+                            int px = cx * cellPx + x, py = cy * cellPx + y;
+                            baseTex.SetPixel(px, py, isWindow ? (lit ? lc : glass) : wall);
+                            emiTex.SetPixel(px, py, isWindow && lit ? lc : Color.black);
+                        }
+                }
+            var baseT = SaveTexture(baseTex, "FacadeBase");
+            var emiT = SaveTexture(emiTex, "FacadeEmission");
+            var m = MakeMat("Building", Color.white, 0.4f, 0.75f, Color.white * 2.2f);
+            m.SetTexture("_BaseMap", baseT);
+            m.SetTexture("_EmissionMap", emiT);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Texture2D SaveTexture(Texture2D tex, string name)
+        {
+            Directory.CreateDirectory("Assets/_Project/Art/Textures");
+            string path = $"Assets/_Project/Art/Textures/{name}.png";
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.mipmapEnabled = true;
+            imp.anisoLevel = 8;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Material> MatCache = new System.Collections.Generic.Dictionary<string, Material>();
+
+        static Material MakeMat(string name, Color color, float metallic, float smoothness, Color? emission = null)
+        {
+            if (MatCache.TryGetValue(name, out var cached) && cached) return cached;
             Directory.CreateDirectory("Assets/_Project/Art/Materials");
             string path = $"Assets/_Project/Art/Materials/{name}.mat";
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
@@ -251,8 +381,15 @@ namespace RaceReaper.EditorTools
             m.SetFloat("_Metallic", metallic);
             m.SetFloat("_Smoothness", smoothness);
             m.SetFloat("_Glossiness", smoothness);
+            if (emission.HasValue)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                m.SetColor("_EmissionColor", emission.Value);
+            }
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(m, path);
+            MatCache[name] = m;
             return m;
         }
 
