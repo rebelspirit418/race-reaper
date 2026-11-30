@@ -34,6 +34,8 @@ namespace RaceReaper.World
         public Material lampPoleMaterial;
         public Material lampHeadMaterial;
         public Material[] neonMaterials;
+        public Material beaconMaterial;          // red aircraft lights on tall roofs
+        public Material roofGearMaterial;        // AC units, stair huts, masts
         [Range(0f, 1f)] public float neonChance = 0.35f;
         public float windowBayWidth = 4f;
         public float windowFloorHeight = 3.5f;
@@ -142,6 +144,63 @@ namespace RaceReaper.World
             BuildStreetProps(cell);
             BuildMarkings(cell, width, depth);
             if (buildOutskirts) BuildOutskirts(cell, width, depth);
+            if (!GetComponent<BeaconBlinker>()) gameObject.AddComponent<BeaconBlinker>();
+        }
+
+        // Skyline detail: roof gear, a stair hut, masts with blinking beacons, rooftop billboards.
+        void AddRooftop(Transform parent, Vector3 lotCenter, float size, float height)
+        {
+            Vector3 roof = lotCenter + Vector3.up * height;
+            GameObject Piece(string n, Vector3 local, Vector3 scale, Material m, bool collider = false)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = n;
+                if (!collider) DestroyImmediateSafe(g.GetComponent<Collider>());
+                g.transform.SetParent(parent, false);
+                g.transform.localPosition = roof + local;
+                g.transform.localScale = scale;
+                if (m) g.GetComponent<Renderer>().sharedMaterial = m;
+                g.isStatic = true;
+                return g;
+            }
+            float half = size / 2f;
+            int units = Random.Range(1, 4);
+            for (int i = 0; i < units; i++)
+                Piece("Roof Unit", new Vector3(Random.Range(-half + 3f, half - 3f), 0.9f, Random.Range(-half + 3f, half - 3f)), new Vector3(Random.Range(2f, 4f), 1.8f, Random.Range(2f, 4f)), roofGearMaterial);
+            if (height > 25f)
+                Piece("Stair Hut", new Vector3(Random.Range(-half + 4f, half - 4f), 1.6f, Random.Range(-half + 4f, half - 4f)), new Vector3(4f, 3.2f, 3f), roofGearMaterial);
+            if (height > 45f)
+            {
+                float mast = Random.Range(6f, 16f);
+                var at = new Vector3(Random.Range(-half * 0.5f, half * 0.5f), 0f, Random.Range(-half * 0.5f, half * 0.5f));
+                Piece("Mast", at + Vector3.up * mast / 2f, new Vector3(0.35f, mast, 0.35f), roofGearMaterial);
+                if (beaconMaterial)
+                {
+                    var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    b.name = "Beacon";
+                    DestroyImmediateSafe(b.GetComponent<Collider>());
+                    b.transform.SetParent(parent, false);
+                    b.transform.localPosition = roof + at + Vector3.up * (mast + 0.3f);
+                    b.transform.localScale = Vector3.one * 0.7f;
+                    b.GetComponent<Renderer>().sharedMaterial = beaconMaterial;
+                }
+            }
+            if (height > 30f && neonMaterials != null && neonMaterials.Length > 0 && Random.value < 0.3f)
+            {
+                // Billboard on the roof edge facing the street.
+                int side = Random.Range(0, 4);
+                Vector3 dir = side switch { 0 => Vector3.forward, 1 => Vector3.back, 2 => Vector3.left, _ => Vector3.right };
+                Vector3 edge = dir * (half - 1.5f);
+                Vector3 across = Vector3.Cross(Vector3.up, dir);
+                float bw = Mathf.Min(size * 0.7f, 18f), bh = bw * 0.45f;
+                foreach (float s2 in new[] { -0.35f, 0.35f })
+                    Piece("Billboard Leg", edge + across * bw * s2 + Vector3.up * 2f, new Vector3(0.4f, 4f, 0.4f), roofGearMaterial);
+                var panel = Piece("Billboard", edge + Vector3.up * (4f + bh / 2f), Vector3.one, neonMaterials[Random.Range(0, neonMaterials.Length)]);
+                panel.transform.localRotation = Quaternion.LookRotation(dir);
+                panel.transform.localScale = new Vector3(bw, bh, 0.3f);
+                Piece("Billboard Frame", edge - dir * 0.25f + Vector3.up * (4f + bh / 2f), Vector3.one, roofGearMaterial).transform.localScale =
+                    side < 2 ? new Vector3(bw + 0.6f, bh + 0.6f, 0.2f) : new Vector3(0.2f, bh + 0.6f, bw + 0.6f);
+            }
         }
 
         void BuildBlock(Transform parent, Vector3 center)
@@ -173,6 +232,7 @@ namespace RaceReaper.World
                         if (mat) b.GetComponent<Renderer>().sharedMaterial = mat;
                         if (neonMaterials != null && neonMaterials.Length > 0 && Random.value < neonChance)
                             AddNeonSign(parent, p, lot * 0.9f, h);
+                        AddRooftop(parent, p, lot * 0.9f, h);
                     }
                     b.name = "Building";
                     b.isStatic = true;

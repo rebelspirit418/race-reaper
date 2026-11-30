@@ -76,6 +76,8 @@ namespace RaceReaper.EditorTools
             city.sidewalkMaterial = MakeMat("Sidewalk", new Color(0.16f, 0.16f, 0.18f), 0f, 0.45f);
             city.markingMaterial = MakeMat("Marking", new Color(0.85f, 0.85f, 0.8f), 0f, 0.5f, new Color(0.25f, 0.25f, 0.22f));
             city.lampPoleMaterial = MakeMat("LampPole", new Color(0.05f, 0.05f, 0.06f), 0.8f, 0.5f);
+            city.beaconMaterial = MakeMat("RoofBeacon", new Color(1f, 0.05f, 0.05f), 0f, 0.5f, new Color(1f, 0.05f, 0.05f) * 12f);
+            city.roofGearMaterial = MakeMat("RoofGear", new Color(0.09f, 0.09f, 0.1f), 0.4f, 0.4f);
             city.lampHeadMaterial = MakeMat("LampHead", new Color(1f, 0.8f, 0.5f), 0f, 0.5f, new Color(1f, 0.72f, 0.4f) * 6f);
             city.neonMaterials = new[]
             {
