@@ -28,4 +28,7 @@
 *.dll filter=lfs diff=lfs merge=lfs -text
 
 # Small CC0 kits are stored in plain git (LFS uploads are not available to the build agent)
-Assets/ThirdParty/Kenney/** -filter -diff -merge binary
+Assets/ThirdParty/** -filter -diff -merge binary
+
+# CC0 third-party art is stored in plain git (LFS uploads are not available to the build agent)
+Assets/ThirdParty/** -filter -diff -merge binary

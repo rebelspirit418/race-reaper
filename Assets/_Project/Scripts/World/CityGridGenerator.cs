@@ -20,6 +20,10 @@ namespace RaceReaper.World
         public GameObject[] buildingPrefabs;     // optional; cubes are used when empty
         public Material roadMaterial;
         public Material buildingMaterial;
+        public Material[] scannedFacades;        // photo-scanned facades mixed with the procedural window material
+        [Range(0f, 1f)] public float scannedFacadeChance = 0.7f;
+        public float facadeTileMeters = 10f;     // real-world size of one scanned facade texture
+        public float groundTileMeters = 4f;      // asphalt / concrete texture size
         public bool addStreetLights = true;
         public float streetLightSpacing = 30f;
         public Color streetLightColor = new Color(1f, 0.72f, 0.4f);
@@ -62,10 +66,32 @@ namespace RaceReaper.World
             var mpb = new MaterialPropertyBlock();
             foreach (var r in GetComponentsInChildren<Renderer>())
             {
-                if (r.gameObject.name != "Building") continue;
+                string n = r.gameObject.name;
                 Vector3 sc = r.transform.lossyScale;
-                float tx = Mathf.Max(1f, sc.x / (windowBayWidth * windowsPerTexture));
-                float ty = Mathf.Max(1f, sc.y / (windowFloorHeight * windowsPerTexture));
+                float tx, ty;
+                if (n == "Road Surface")
+                {
+                    tx = sc.x * 10f / groundTileMeters; ty = sc.z * 10f / groundTileMeters;   // Plane is 10 m
+                }
+                else if (n == "Sidewalk")
+                {
+                    tx = sc.x / groundTileMeters; ty = sc.z / groundTileMeters;
+                }
+                else if (n != "Building") continue;
+                else if (r.sharedMaterial != buildingMaterial)
+                {
+                    tx = Mathf.Max(1f, Mathf.Round(sc.x / facadeTileMeters));
+                    ty = Mathf.Max(1f, Mathf.Round(sc.y / facadeTileMeters));
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetVector(BaseMapSt, new Vector4(tx, ty, 0f, 0f));   // whole tiles keep windows aligned
+                    r.SetPropertyBlock(mpb);
+                    continue;
+                }
+                else
+                {
+                    tx = Mathf.Max(1f, sc.x / (windowBayWidth * windowsPerTexture));
+                    ty = Mathf.Max(1f, sc.y / (windowFloorHeight * windowsPerTexture));
+                }
                 r.GetPropertyBlock(mpb);
                 mpb.SetVector(BaseMapSt, new Vector4(tx, ty, Random.value, Random.value));
                 r.SetPropertyBlock(mpb);
@@ -141,7 +167,10 @@ namespace RaceReaper.World
                         b.transform.SetParent(parent, false);
                         b.transform.localPosition = p + Vector3.up * h / 2f;
                         b.transform.localScale = new Vector3(lot * 0.9f, h, lot * 0.9f);
-                        if (buildingMaterial) b.GetComponent<Renderer>().sharedMaterial = buildingMaterial;
+                        var mat = buildingMaterial;
+                        if (scannedFacades != null && scannedFacades.Length > 0 && Random.value < scannedFacadeChance)
+                            mat = scannedFacades[Random.Range(0, scannedFacades.Length)];
+                        if (mat) b.GetComponent<Renderer>().sharedMaterial = mat;
                         if (neonMaterials != null && neonMaterials.Length > 0 && Random.value < neonChance)
                             AddNeonSign(parent, p, lot * 0.9f, h);
                     }

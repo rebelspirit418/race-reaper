@@ -74,6 +74,7 @@ namespace RaceReaper.EditorTools
                 MakeMat("NeonPurple", new Color(0.6f, 0.25f, 1f), 0f, 0.5f, new Color(0.6f, 0.25f, 1f) * 5f),
                 MakeMat("NeonRed", new Color(1f, 0.15f, 0.15f), 0f, 0.5f, new Color(1f, 0.15f, 0.15f) * 5f),
             };
+            AssignScannedMaterials(city);
             AssignKenneyRoadProps(city);
             city.Generate();
 
@@ -569,6 +570,23 @@ namespace RaceReaper.EditorTools
         }
 
         static readonly System.Collections.Generic.Dictionary<string, Material> MatCache = new System.Collections.Generic.Dictionary<string, Material>();
+
+        /// <summary>Photo-scanned asphalt, concrete and facades (ambientCG) plus a night HDRI sky (Poly Haven).</summary>
+        static void AssignScannedMaterials(CityGridGenerator city)
+        {
+            var asphalt = RealAssets.Pbr("Asphalt031", 0.78f, 0f, 0.8f);   // high smoothness = wet look in rain
+            if (asphalt) { city.roadMaterial = asphalt; city.deckMaterial = asphalt; }
+            var concrete = RealAssets.Pbr("Concrete049", 0.45f);
+            if (concrete) city.sidewalkMaterial = concrete;
+            city.scannedFacades = new[]
+            {
+                RealAssets.Pbr("Facade009", 0.6f, 3f), RealAssets.Pbr("Facade017", 0.6f, 3f),
+                RealAssets.Pbr("Facade018A", 0.6f, 3f), RealAssets.Pbr("Facade001", 0.5f),
+                RealAssets.Pbr("Facade006", 0.5f),
+            }.Where(m => m).ToArray();
+            var sky = RealAssets.Sky("modern_buildings_night", 0.55f);
+            if (sky) RenderSettings.skybox = sky;
+        }
 
         const string KenneyRoads = "Assets/ThirdParty/Kenney/CityKitRoads/";
 
