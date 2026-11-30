@@ -1,0 +1,42 @@
+{
+ "wheels": [
+  {
+   "x": -0.8500000238418579,
+   "y": 0.3449999988079071,
+   "z": 1.3749998807907104
+  },
+  {
+   "x": 0.8500000238418579,
+   "y": 0.3449999988079071,
+   "z": 1.3749998807907104
+  },
+  {
+   "x": -0.8500000238418579,
+   "y": 0.3720000088214874,
+   "z": -1.375
+  },
+  {
+   "x": 0.8500000238418579,
+   "y": 0.3720000088214874,
+   "z": -1.375
+  }
+ ],
+ "parts": [
+  "body_chrome.obj",
+  "body_glass.obj",
+  "body_headlight.obj",
+  "body_interior.obj",
+  "body_paint.obj",
+  "body_signal.obj",
+  "body_taillight.obj",
+  "body_trim.obj",
+  "wheelL_chrome.obj",
+  "wheelL_interior.obj",
+  "wheelL_rim.obj",
+  "wheelL_tyre.obj",
+  "wheelR_chrome.obj",
+  "wheelR_interior.obj",
+  "wheelR_rim.obj",
+  "wheelR_tyre.obj"
+ ]
+}

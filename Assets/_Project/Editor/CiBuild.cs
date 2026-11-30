@@ -226,26 +226,52 @@ namespace RaceReaper.EditorTools
             var glassMat = MakeMat("CarGlass", new Color(0.02f, 0.025f, 0.035f), 0.9f, 0.97f);
             var trimMat = MakeMat("CarTrim", new Color(0.015f, 0.015f, 0.018f), 0.2f, 0.5f);
 
-            // Smooth lofted body (paint + glass submeshes) with wheel arches; a box collider keeps physics simple.
+            // Real CC0 car models when present (zuujis cars); otherwise the lofted procedural body.
             bool coupe = isPlayer || name.Contains("Rival");
             var shape = coupe ? CarBodyMesh.Coupe : CarBodyMesh.Sedan;
-            var body = new GameObject("Body");
-            body.transform.SetParent(root.transform, false);
-            body.AddComponent<MeshFilter>().sharedMesh = CarMesh(coupe ? "Coupe" : "Sedan", shape);
-            body.AddComponent<MeshRenderer>().sharedMaterials = new[] { paintMat, glassMat };
-            var box = body.AddComponent<BoxCollider>();
-            box.center = new Vector3(0, 0.55f, 0);
-            box.size = new Vector3(shape.halfWidth * 2f, 0.6f, shape.length);
-            Part(root.transform, "Skirt L", new Vector3(-shape.halfWidth - 0.02f, shape.sill + 0.06f, 0.02f), new Vector3(0.08f, 0.14f, 1.8f), Vector3.zero, trimMat);
-            Part(root.transform, "Skirt R", new Vector3(shape.halfWidth + 0.02f, shape.sill + 0.06f, 0.02f), new Vector3(0.08f, 0.14f, 1.8f), Vector3.zero, trimMat);
-            Part(root.transform, "Front Splitter", new Vector3(0, shape.sill + 0.02f, shape.length / 2f - 0.08f), new Vector3(1.4f, 0.05f, 0.22f), Vector3.zero, trimMat);
-            Part(root.transform, "Grille", new Vector3(0, shape.noseHeight - 0.2f, shape.length / 2f - 0.02f), new Vector3(0.55f, 0.12f, 0.05f), Vector3.zero, trimMat);
-            Part(root.transform, "Diffuser", new Vector3(0, shape.sill + 0.06f, -shape.length / 2f + 0.06f), new Vector3(1.2f, 0.1f, 0.18f), Vector3.zero, trimMat);
-            if (coupe) Part(root.transform, "Spoiler Strut L", new Vector3(-0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
-            if (coupe) Part(root.transform, "Spoiler Strut R", new Vector3(0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
-            if (coupe) Part(root.transform, "Spoiler Wing", new Vector3(0, 1.05f, -2.05f), new Vector3(1.75f, 0.04f, 0.32f), new Vector3(-6f, 0, 0), paintMat);
-            Part(root.transform, "Mirror L", new Vector3(-shape.cabinHalfWidth - 0.16f, shape.hoodHeight + 0.12f, shape.windshieldBase - 0.6f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
-            Part(root.transform, "Mirror R", new Vector3(shape.cabinHalfWidth + 0.16f, shape.hoodHeight + 0.12f, shape.windshieldBase - 0.6f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
+            string modelId = ModelFor(name, isPlayer);
+            CarModels.Result model = null;
+            if (CarModels.Exists(modelId))
+            {
+                var mats = new System.Collections.Generic.Dictionary<string, Material>
+                {
+                    ["paint"] = paintMat, ["glass"] = glassMat, ["trim"] = trimMat, ["interior"] = trimMat,
+                    ["chrome"] = MakeMat("CarChrome", new Color(0.55f, 0.58f, 0.62f), 1f, 0.9f),
+                    ["headlight"] = MakeMat("Headlight", Color.white, 0f, 0.9f, new Color(1f, 0.95f, 0.85f) * 8f),
+                    ["taillight"] = MakeMat("Taillight", new Color(0.6f, 0f, 0f), 0f, 0.9f, new Color(1f, 0.05f, 0.05f) * 6f),
+                    ["signal"] = MakeMat("CarSignal", new Color(1f, 0.4f, 0.05f), 0f, 0.8f, new Color(1f, 0.35f, 0.02f) * 2f),
+                    ["tyre"] = MakeMat("Tire", new Color(0.02f, 0.02f, 0.022f), 0f, 0.3f),
+                    ["rim"] = MakeMat("Rim", new Color(0.7f, 0.72f, 0.76f), 1f, 0.85f),
+                };
+                model = CarModels.Build(modelId, root.transform, mats);
+                var col = root.transform.Find("Body").gameObject.AddComponent<BoxCollider>();
+                // Collider sits above the wheels so the WheelColliders carry the car.
+                var bb = model.bounds;
+                float bottom = Mathf.Max(bb.min.y, 0.3f);
+                col.center = new Vector3(bb.center.x, (bottom + bb.max.y) / 2f, bb.center.z);
+                col.size = new Vector3(bb.size.x, bb.max.y - bottom, bb.size.z);
+            }
+            if (model == null)
+            {
+                // Smooth lofted body (paint + glass submeshes) with wheel arches; a box collider keeps physics simple.
+                var body = new GameObject("Body");
+                body.transform.SetParent(root.transform, false);
+                body.AddComponent<MeshFilter>().sharedMesh = CarMesh(coupe ? "Coupe" : "Sedan", shape);
+                body.AddComponent<MeshRenderer>().sharedMaterials = new[] { paintMat, glassMat };
+                var box = body.AddComponent<BoxCollider>();
+                box.center = new Vector3(0, 0.55f, 0);
+                box.size = new Vector3(shape.halfWidth * 2f, 0.6f, shape.length);
+                Part(root.transform, "Skirt L", new Vector3(-shape.halfWidth - 0.02f, shape.sill + 0.06f, 0.02f), new Vector3(0.08f, 0.14f, 1.8f), Vector3.zero, trimMat);
+                Part(root.transform, "Skirt R", new Vector3(shape.halfWidth + 0.02f, shape.sill + 0.06f, 0.02f), new Vector3(0.08f, 0.14f, 1.8f), Vector3.zero, trimMat);
+                Part(root.transform, "Front Splitter", new Vector3(0, shape.sill + 0.02f, shape.length / 2f - 0.08f), new Vector3(1.4f, 0.05f, 0.22f), Vector3.zero, trimMat);
+                Part(root.transform, "Grille", new Vector3(0, shape.noseHeight - 0.2f, shape.length / 2f - 0.02f), new Vector3(0.55f, 0.12f, 0.05f), Vector3.zero, trimMat);
+                Part(root.transform, "Diffuser", new Vector3(0, shape.sill + 0.06f, -shape.length / 2f + 0.06f), new Vector3(1.2f, 0.1f, 0.18f), Vector3.zero, trimMat);
+                if (coupe) Part(root.transform, "Spoiler Strut L", new Vector3(-0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
+                if (coupe) Part(root.transform, "Spoiler Strut R", new Vector3(0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
+                if (coupe) Part(root.transform, "Spoiler Wing", new Vector3(0, 1.05f, -2.05f), new Vector3(1.75f, 0.04f, 0.32f), new Vector3(-6f, 0, 0), paintMat);
+                Part(root.transform, "Mirror L", new Vector3(-shape.cabinHalfWidth - 0.16f, shape.hoodHeight + 0.12f, shape.windshieldBase - 0.6f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
+                Part(root.transform, "Mirror R", new Vector3(shape.cabinHalfWidth + 0.16f, shape.hoodHeight + 0.12f, shape.windshieldBase - 0.6f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
+            }
 
             var com = new GameObject("CenterOfMass").transform;
             com.SetParent(root.transform, false);
@@ -253,7 +279,8 @@ namespace RaceReaper.EditorTools
 
             var c = root.AddComponent<CarController>();
             c.centerOfMass = com;
-            Vector3[] p = { new Vector3(-0.85f, 0.35f, 1.4f), new Vector3(0.85f, 0.35f, 1.4f), new Vector3(-0.85f, 0.35f, -1.35f), new Vector3(0.85f, 0.35f, -1.35f) };
+            Vector3[] p = model != null ? model.wheelPositions
+                : new[] { new Vector3(-0.85f, 0.35f, 1.4f), new Vector3(0.85f, 0.35f, 1.4f), new Vector3(-0.85f, 0.35f, -1.35f), new Vector3(0.85f, 0.35f, -1.35f) };
             c.wheels = new Wheel[4];
             var tireMat = MakeMat(isPlayer ? "Tire" : name.Replace(" ", "") + "Tire", new Color(0.02f, 0.02f, 0.02f), 0f, 0.3f);
             for (int i = 0; i < 4; i++)
@@ -262,37 +289,42 @@ namespace RaceReaper.EditorTools
                 wGo.transform.SetParent(root.transform, false);
                 wGo.transform.localPosition = p[i];
                 var wc = wGo.AddComponent<WheelCollider>();
-                wc.radius = 0.36f;
+                wc.radius = model != null ? p[i].y : 0.36f;   // hub height = tyre radius on the model
                 wc.mass = 20f;
                 wc.suspensionDistance = 0.2f;
                 var spring = wc.suspensionSpring; spring.spring = 35000f; spring.damper = 4500f; spring.targetPosition = 0.5f; wc.suspensionSpring = spring;
                 var side = wc.sidewaysFriction; side.stiffness = 1.6f; wc.sidewaysFriction = side;
                 var fwd = wc.forwardFriction; fwd.stiffness = 1.4f; wc.forwardFriction = fwd;
 
-                var vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                vis.name = $"Wheel_{i}";
-                UnityEngine.Object.DestroyImmediate(vis.GetComponent<Collider>());
-                vis.transform.SetParent(root.transform, false);
-                vis.transform.localPosition = p[i];
-                vis.transform.localScale = new Vector3(0.72f, 0.12f, 0.72f);
-                vis.GetComponent<Renderer>().sharedMaterial = tireMat;
-                // Inner pivot so GetWorldPose rotation keeps the cylinder sideways.
-                var pivot = new GameObject($"WheelVisual_{i}").transform;
-                pivot.SetParent(root.transform, false);
-                pivot.localPosition = p[i];
-                vis.transform.SetParent(pivot, true);
-                vis.transform.localRotation = Quaternion.Euler(0, 0, 90);
-                var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                rim.name = "Rim";
-                UnityEngine.Object.DestroyImmediate(rim.GetComponent<Collider>());
-                rim.transform.SetParent(pivot, false);
-                rim.transform.localRotation = Quaternion.Euler(0, 0, 90);
-                rim.transform.localScale = new Vector3(0.5f, 0.125f, 0.5f);
-                rim.GetComponent<Renderer>().sharedMaterial = MakeMat("Rim", new Color(0.75f, 0.75f, 0.8f), 1f, 0.85f);
+                Transform pivot;
+                if (model != null) pivot = model.wheelVisualParents[i];
+                else
+                {
+                    var vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    vis.name = $"Wheel_{i}";
+                    UnityEngine.Object.DestroyImmediate(vis.GetComponent<Collider>());
+                    vis.transform.SetParent(root.transform, false);
+                    vis.transform.localPosition = p[i];
+                    vis.transform.localScale = new Vector3(0.72f, 0.12f, 0.72f);
+                    vis.GetComponent<Renderer>().sharedMaterial = tireMat;
+                    // Inner pivot so GetWorldPose rotation keeps the cylinder sideways.
+                    pivot = new GameObject($"WheelVisual_{i}").transform;
+                    pivot.SetParent(root.transform, false);
+                    pivot.localPosition = p[i];
+                    vis.transform.SetParent(pivot, true);
+                    vis.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                    var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    rim.name = "Rim";
+                    UnityEngine.Object.DestroyImmediate(rim.GetComponent<Collider>());
+                    rim.transform.SetParent(pivot, false);
+                    rim.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                    rim.transform.localScale = new Vector3(0.5f, 0.125f, 0.5f);
+                    rim.GetComponent<Renderer>().sharedMaterial = MakeMat("Rim", new Color(0.75f, 0.75f, 0.8f), 1f, 0.85f);
+                }
 
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
-            AddCarLights(root.transform, isPlayer, shape);
+            AddCarLights(root.transform, isPlayer, shape, model == null);
             if (isPlayer)
             {
                 root.AddComponent<TakedownDetector>(); root.AddComponent<PerformanceTuning>(); root.AddComponent<CarDamage>();
@@ -444,6 +476,20 @@ namespace RaceReaper.EditorTools
             return ch;
         }
 
+        /// <summary>Which CC0 model each car uses: player tuner with a GT wing, rivals, police and traffic.</summary>
+        static string ModelFor(string name, bool isPlayer)
+        {
+            if (isPlayer) return "windshift";
+            if (name.Contains("Police")) return "broadside";
+            if (name.Contains("Rival"))
+            {
+                string[] rivals = { "bluehour", "longnote", "quickstep" };
+                int n = name.Length > 0 ? name[name.Length - 1] - '0' : 0;
+                return rivals[Mathf.Abs(n) % rivals.Length];
+            }
+            return "skipjack";
+        }
+
         static Mesh CarMesh(string style, CarBodyMesh.Shape shape)
         {
             string path = $"Assets/_Project/Art/Meshes/CarBody_{style}.asset";
@@ -459,12 +505,12 @@ namespace RaceReaper.EditorTools
 
         static readonly System.Collections.Generic.HashSet<string> MeshCache = new System.Collections.Generic.HashSet<string>();
 
-        static void AddCarLights(Transform car, bool underglow, CarBodyMesh.Shape shape)
+        static void AddCarLights(Transform car, bool underglow, CarBodyMesh.Shape shape, bool lampBoxes = true)
         {
             var head = MakeMat("Headlight", Color.white, 0f, 0.9f, new Color(1f, 0.95f, 0.85f) * 8f);
             var tail = MakeMat("Taillight", new Color(0.6f, 0f, 0f), 0f, 0.9f, new Color(1f, 0.05f, 0.05f) * 6f);
             float half = shape.length / 2f;
-            foreach (float x in new[] { -0.5f, 0.5f })
+            if (lampBoxes) foreach (float x in new[] { -0.5f, 0.5f })
             {
                 // Set just inside the tapered nose and tail so the lamps sit flush with the body.
                 Box(car, $"Headlight", new Vector3(x, shape.noseHeight - 0.1f, half - 0.03f), new Vector3(0.34f, 0.1f, 0.06f), head);
