@@ -7,6 +7,7 @@ namespace RaceReaper.Animation
     {
         public static HumanoidLibrary Instance { get; private set; }
         public GameObject humanPrefab;
+        public RuntimeAnimatorController fighterController;   // guard-up idle for enemies
 
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; }

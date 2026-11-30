@@ -69,7 +69,7 @@ namespace RaceReaper.Combat
                 cc.height = 1.85f; cc.radius = 0.35f;
                 go.AddComponent<Health>().maxHealth = Random.Range(45f, 80f);
                 go.AddComponent<EnemyBrawler>();
-                Animation.HumanoidVisuals.Attach(go, null, h => h.skinColor = new Color(Random.Range(0.35f, 0.8f), Random.Range(0.25f, 0.6f), Random.Range(0.2f, 0.5f)), Random.Range(0.95f, 1.05f));
+                Animation.HumanoidVisuals.Attach(go, null, h => h.skinColor = new Color(Random.Range(0.35f, 0.8f), Random.Range(0.25f, 0.6f), Random.Range(0.2f, 0.5f)), Random.Range(0.95f, 1.05f), true);
             }
             go.name = "Street Thug";
             var e = go.GetComponent<EnemyBrawler>();

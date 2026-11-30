@@ -45,6 +45,7 @@ namespace RaceReaper.EditorTools
             HumanPrefab = MixamoRig.Setup();
             var library = new GameObject("Humanoid Library").AddComponent<RaceReaper.Animation.HumanoidLibrary>();
             library.humanPrefab = HumanPrefab;
+            library.fighterController = MixamoRig.FighterController;
 
             // Sky, light, weather
             var sunGo = new GameObject("Sun");

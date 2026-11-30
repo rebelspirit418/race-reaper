@@ -142,7 +142,7 @@ namespace RaceReaper.Heat
             cc.height = 1.85f; cc.radius = 0.35f;
             go.AddComponent<Combat.Health>().maxHealth = 70f + 20f * _heat.Tier;
             var e = go.AddComponent<Combat.EnemyBrawler>();
-            Animation.HumanoidVisuals.Attach(go, null, h => h.pantsColor = new Color(0.04f, 0.05f, 0.12f));
+            Animation.HumanoidVisuals.Attach(go, null, h => h.pantsColor = new Color(0.04f, 0.05f, 0.12f), 1f, true);
             e.target = target;
             e.moveSpeed = 4.5f + 0.3f * _heat.Tier;
             e.attackDamage = 9f + 2f * _heat.Tier;
