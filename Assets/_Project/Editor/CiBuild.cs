@@ -28,6 +28,8 @@ namespace RaceReaper.EditorTools
     /// </summary>
     public static class CiBuild
     {
+        static GameObject HumanPrefab;
+
         const string ScenePath = "Assets/_Project/Scenes/Prototype.unity";
 
         [MenuItem("Race Reaper/Generate Prototype Scene")]
@@ -38,6 +40,11 @@ namespace RaceReaper.EditorTools
             MeshCache.Clear();
             Directory.CreateDirectory("Assets/_Project/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Skinned Mixamo human (or null -> procedural humanoids) shared by every character in the scene.
+            HumanPrefab = MixamoRig.Setup();
+            var library = new GameObject("Humanoid Library").AddComponent<RaceReaper.Animation.HumanoidLibrary>();
+            library.humanPrefab = HumanPrefab;
 
             // Sky, light, weather
             var sunGo = new GameObject("Sun");
@@ -461,8 +468,7 @@ namespace RaceReaper.EditorTools
             var melee = ch.AddComponent<MeleeCombat>();
             melee.combo = combo;
             ch.AddComponent<PhoneHack>();
-            ch.AddComponent<RaceReaper.Animation.ProceduralHumanoid>();
-            ch.AddComponent<RaceReaper.Animation.ProceduralAnimator>();
+            RaceReaper.Animation.HumanoidVisuals.Attach(ch, HumanPrefab);
 
             Directory.CreateDirectory("Assets/_Project/Data/Weapons");
             const string wPath = "Assets/_Project/Data/Weapons/Pistol.asset";
