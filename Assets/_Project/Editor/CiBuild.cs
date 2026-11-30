@@ -65,7 +65,8 @@ namespace RaceReaper.EditorTools
             // City
             var cityGo = new GameObject("City");
             var city = cityGo.AddComponent<CityGridGenerator>();
-            city.blocksX = 6; city.blocksZ = 6;
+            city.blocksX = 8; city.blocksZ = 8;
+            city.buildingHeight = new Vector2(25f, 190f);   // downtown skyline
             city.deckMaterial = MakeMat("Road", new Color(0.035f, 0.035f, 0.04f), 0.3f, 0.78f);
             city.railMaterial = MakeMat("Concrete", new Color(0.14f, 0.14f, 0.16f), 0.1f, 0.35f);
             city.waterMaterial = MakeMat("Water", new Color(0.02f, 0.03f, 0.06f), 0.7f, 0.97f);
@@ -86,6 +87,7 @@ namespace RaceReaper.EditorTools
             AssignScannedMaterials(city);
             AssignKenneyRoadProps(city);
             city.Generate();
+            var districts = BuildDistricts(city);
 
             // Car
             var car = BuildCar(new Vector3(7f, 1f, 7f));
@@ -153,6 +155,7 @@ namespace RaceReaper.EditorTools
             var trafficPrefab = BuildTrafficPrefab();
             var traffic = systems.AddComponent<TrafficSpawner>();
             traffic.city = city;
+            traffic.districts = districts;
             traffic.carPrefabs = new[] { trafficPrefab };
             traffic.player = car.transform;
 
@@ -653,6 +656,113 @@ namespace RaceReaper.EditorTools
             }.Where(m => m).ToArray();
             var sky = RealAssets.Sky("modern_buildings_night", 0.55f);
             if (sky) RenderSettings.skybox = sky;
+        }
+
+
+        // ---------- Wider map: districts around downtown, joined by roads and river bridges ----------
+
+        static CityGridGenerator[] BuildDistricts(CityGridGenerator city)
+        {
+            float rw = city.roadWidth, cell = city.blockSize + rw;
+            float width = city.blocksX * cell + rw, depth = city.blocksZ * cell + rw;
+            float riverStart = width + 30f, riverEnd = width + 150f;
+            var list = new System.Collections.Generic.List<CityGridGenerator>();
+
+            CityGridGenerator District(string name, Vector3 origin, int bx, int bz, Vector2 heights, float park, float neon, float scanChance, int seed)
+            {
+                var go = new GameObject(name);
+                go.transform.position = origin;
+                var d = go.AddComponent<CityGridGenerator>();
+                EditorUtility.CopySerialized(city, d);
+                d.blocksX = bx; d.blocksZ = bz; d.buildingHeight = heights;
+                d.parkChance = park; d.neonChance = neon; d.scannedFacadeChance = scanChance;
+                d.seed = seed; d.buildOutskirts = false; d.streetLightSpacing = 42f;
+                d.Generate();
+                list.Add(d);
+                return d;
+            }
+
+            // Docklands past the tunnel: low warehouses, rows line up with downtown so the highway road continues.
+            var docks = District("District - Docklands", new Vector3(width + 470f, 0f, 0f), 6, city.blocksZ, new Vector2(8f, 28f), 0.15f, 0.15f, 0.45f, 7001);
+            // Uptown to the north: mid-rise, more neon.
+            float uptownZ = depth + 170f;
+            var uptown = District("District - Uptown", new Vector3(0f, 0f, uptownZ), city.blocksX, 5, new Vector2(15f, 85f), 0.1f, 0.45f, 0.75f, 7002);
+            // Southside: low blocks and empty lots.
+            float southDepth = 5 * cell + rw;
+            var south = District("District - Southside", new Vector3(0f, 0f, -170f - southDepth), city.blocksX, 5, new Vector2(6f, 24f), 0.22f, 0.2f, 0.6f, 7003);
+
+            var roads = new GameObject("World Connectors").transform;
+            var roadMat = city.roadMaterial;
+            int n = 0;
+            void Road(Vector3 a, Vector3 b, bool bridge = false)
+            {
+                Vector3 dir = b - a; float len = dir.magnitude;
+                var r = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                r.name = bridge ? "Bridge Deck" : "Road Surface";
+                r.transform.SetParent(roads, false);
+                r.transform.position = (a + b) / 2f + Vector3.down * (bridge ? 0.4f : 0.03f);
+                r.transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                r.transform.localScale = new Vector3(rw, bridge ? 0.8f : 0.1f, len);
+                if (roadMat) r.GetComponent<Renderer>().sharedMaterial = roadMat;
+                r.isStatic = true;
+                if (bridge)
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        var rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        rail.name = "Guard Rail";
+                        rail.transform.SetParent(r.transform.parent, false);
+                        rail.transform.position = r.transform.position + r.transform.right * side * (rw / 2f - 0.2f) + Vector3.up * 0.9f;
+                        rail.transform.rotation = r.transform.rotation;
+                        rail.transform.localScale = new Vector3(0.3f, 1f, len);
+                        if (city.railMaterial) rail.GetComponent<Renderer>().sharedMaterial = city.railMaterial;
+                    }
+                // Nodes every ~60 m so traffic can use the connectors.
+                for (float t = 0f; t <= len; t += 60f)
+                {
+                    var node = new GameObject($"Node_c{n++}").transform;
+                    node.SetParent(roads, false);
+                    node.position = a + dir.normalized * t + Vector3.up * 0.5f;
+                }
+            }
+
+            for (int k = 0; k <= city.blocksX; k += 2)
+            {
+                float x = k * cell + rw / 2f;
+                Road(new Vector3(x, 0f, depth - rw / 2f), new Vector3(x, 0f, uptownZ + rw / 2f));
+                Road(new Vector3(x, 0f, rw / 2f), new Vector3(x, 0f, -170f - rw / 2f));
+            }
+            float midZ = (city.blocksZ / 2) * cell + rw / 2f;
+            Road(new Vector3(riverEnd + 270f, 0f, midZ), new Vector3(width + 470f + rw / 2f, 0f, midZ));   // tunnel exit to docks
+            // Two low bridges over the river on other rows.
+            foreach (int row in new[] { 1, city.blocksZ - 1 })
+            {
+                float z = row * cell + rw / 2f;
+                Road(new Vector3(width - rw / 2f, 0f, z), new Vector3(riverStart, 0f, z));
+                Road(new Vector3(riverStart, 0f, z), new Vector3(riverEnd, 0f, z), true);
+                Road(new Vector3(riverEnd, 0f, z), new Vector3(width + 470f + rw / 2f, 0f, z));
+            }
+
+            // Far ground under everything (below road level, split around the river) and a longer river.
+            float zMin = -170f - southDepth - 200f, zMax = uptownZ + 5 * cell + rw + 200f;
+            float xMin = -400f, xMax = width + 470f + 6 * cell + rw + 300f;
+            void Far(float x0, float x1)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                g.name = "Far Ground";
+                g.transform.position = new Vector3((x0 + x1) / 2f, -0.06f, (zMin + zMax) / 2f);
+                g.transform.localScale = new Vector3((x1 - x0) / 10f, 1f, (zMax - zMin) / 10f);
+                if (city.groundMaterial) g.GetComponent<Renderer>().sharedMaterial = city.groundMaterial;
+                g.isStatic = true;
+            }
+            Far(xMin, riverStart);
+            Far(riverEnd, xMax);
+            var river = city.transform.Find("Outskirts/River");
+            if (river)
+            {
+                river.position = new Vector3(river.position.x, river.position.y, (zMin + zMax) / 2f);
+                river.localScale = new Vector3(river.localScale.x, 1f, (zMax - zMin) / 10f);
+            }
+            return list.ToArray();
         }
 
         const string KenneyRoads = "Assets/ThirdParty/Kenney/CityKitRoads/";

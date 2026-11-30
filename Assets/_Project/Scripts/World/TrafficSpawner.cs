@@ -10,6 +10,7 @@ namespace RaceReaper.World
     {
         public GameObject[] carPrefabs;
         public CityGridGenerator city;
+        public CityGridGenerator[] districts;   // extra districts; their roads and the connectors get traffic too
         public Transform player;
         public int targetCount = 14;
         public float spawnMin = 60f, spawnMax = 220f, despawn = 300f;
@@ -20,7 +21,13 @@ namespace RaceReaper.World
 
         void Start()
         {
-            if (city) _nodes = city.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Node_")).Select(t => t.position).ToList();
+            var roots = new List<Transform>();
+            if (city) roots.Add(city.transform);
+            if (districts != null) roots.AddRange(districts.Where(d => d).Select(d => d.transform));
+            var connectors = GameObject.Find("World Connectors");
+            if (connectors) roots.Add(connectors.transform);
+            _nodes = roots.SelectMany(r => r.GetComponentsInChildren<Transform>())
+                .Where(t => t.name.StartsWith("Node_")).Select(t => t.position).ToList();
         }
 
         void Update()
