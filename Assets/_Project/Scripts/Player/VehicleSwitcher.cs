@@ -55,6 +55,8 @@ namespace RaceReaper.Player
             }
         }
 
+        public void ForceEnter(CarController car) => EnterCar(car);
+
         void EnterCar(CarController car)
         {
             currentCar = car;

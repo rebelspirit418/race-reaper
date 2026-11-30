@@ -27,9 +27,13 @@ namespace RaceReaper.Vehicle
             if (victim == null || victim.IsWrecked) return;
 
             victim.Wreck(c.relativeVelocity);
-            PlayerProfile.AddMoney(rewardMoney);
             _car.AddNitro(nitroReward);
-            if (victim.isPolice && HeatSystem.Instance) HeatSystem.Instance.AddHeat(15f);
+            if (victim.isPolice)
+            {
+                PlayerProfile.AddMoney(rewardMoney);
+                if (HeatSystem.Instance) HeatSystem.Instance.AddHeat(15f);
+            }
+            else if (HeatSystem.Instance) HeatSystem.Instance.AddHeat(25f); // hit-and-run on a civilian
         }
     }
 }

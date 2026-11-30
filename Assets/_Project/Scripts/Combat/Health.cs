@@ -31,5 +31,8 @@ namespace RaceReaper.Combat
         }
 
         public void Heal(float amount) => Current = Mathf.Min(maxHealth, Current + amount);
+
+        /// <summary>Full restore, also from dead (player respawn).</summary>
+        public void Revive() => Current = maxHealth;
     }
 }
