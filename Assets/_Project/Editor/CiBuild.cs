@@ -170,7 +170,9 @@ namespace RaceReaper.EditorTools
             // One open-road sprint vs 3 rivals on the second east-west street.
             var race = BuildSprintRace(city, car);
             BuildSprintRace(city, car, "boss_wraith_race", "Wraith", 5, 0.97f, 3);
+            BuildBossRaces(city, car);
             var career = systems.AddComponent<CareerManager>();
+            systems.AddComponent<StoryDirector>();
 
             // Character extras: outfit, weapon inventory.
             character.AddComponent<Wardrobe>().bodyRenderers = new[] { character.GetComponent<Renderer>() };
@@ -377,33 +379,59 @@ namespace RaceReaper.EditorTools
         {
             float cell = city.blockSize + city.roadWidth;
             float z = zIndex * cell + city.roadWidth / 2f;
-            var nodes = city.RoadNodes.Where(n => Mathf.Abs(n.position.z - z) < 1f).OrderBy(n => n.position.x).ToList();
+            var pts = city.RoadNodes.Where(n => Mathf.Abs(n.position.z - z) < 1f).OrderBy(n => n.position.x)
+                .Select(n => new Vector3(n.position.x, 0f, n.position.z)).ToArray();
+            return BuildRouteRace(player, raceId, title, pts, skillBase, rewardScale);
+        }
+
+        /// <summary>
+        /// Open-road race along a polyline (ground or elevated): checkpoints every ~55 m so rivals follow ramps
+        /// and bridges, a 2x2 grid behind the first point, a start zone with a beacon and a map marker.
+        /// </summary>
+        static RaceManager BuildRouteRace(CarController player, string raceId, string title, Vector3[] points, float skillBase, int rewardScale)
+        {
             var root = new GameObject($"Race - {title}");
             var race = root.AddComponent<RaceManager>();
             race.raceId = raceId;
             race.moneyByPosition = new[] { 3000 * rewardScale, 1500 * rewardScale, 750 * rewardScale };
             race.type = RaceType.Sprint;
-            var cps = new System.Collections.Generic.List<RaceCheckpoint>();
-            for (int i = 1; i < nodes.Count; i++)
+
+            // Resample the route.
+            var path = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < points.Length - 1; i++)
             {
-                var cp = new GameObject($"Checkpoint {i}");
+                Vector3 a = points[i], b = points[i + 1];
+                int steps = Mathf.Max(1, Mathf.RoundToInt(Vector3.Distance(a, b) / 55f));
+                for (int s2 = (i == 0 ? 1 : 0); s2 < steps; s2++) path.Add(Vector3.Lerp(a, b, s2 / (float)steps));
+            }
+            path.Add(points[points.Length - 1]);
+            if (path.Count > 1 && Vector3.Distance(path[0], points[0]) < 20f) path.RemoveAt(0);
+
+            var cps = new System.Collections.Generic.List<RaceCheckpoint>();
+            for (int i = 0; i < path.Count; i++)
+            {
+                var cp = new GameObject($"Checkpoint {i + 1}");
                 cp.transform.SetParent(root.transform);
-                cp.transform.position = nodes[i].position + Vector3.up * 2f;
-                cp.transform.rotation = Quaternion.LookRotation(Vector3.right);
+                cp.transform.position = path[i] + Vector3.up * 2f;
+                Vector3 dir = (i + 1 < path.Count ? path[i + 1] : path[i] + (path[i] - (i > 0 ? path[i - 1] : points[0]))) - path[i];
+                dir.y = 0f;
+                cp.transform.rotation = Quaternion.LookRotation(dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward);
                 var box = cp.AddComponent<BoxCollider>();
-                box.isTrigger = true; box.size = new Vector3(16f, 6f, 3f);
+                box.isTrigger = true; box.size = new Vector3(16f, 7f, 3f);
                 cps.Add(cp.AddComponent<RaceCheckpoint>());
             }
             race.checkpoints = cps.ToArray();
 
-            Vector3 start = nodes[0].position + Vector3.right * 12f;
+            Vector3 fwd = points[1] - points[0]; fwd.y = 0f; fwd.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            Vector3 start = points[0] + fwd * 12f;
             race.gridSlots = new Transform[4];
             for (int i = 0; i < 4; i++)
             {
                 var slot = new GameObject($"Grid {i}").transform;
                 slot.SetParent(root.transform);
-                slot.position = start + new Vector3(-(i / 2) * 9f, 0.6f, (i % 2 == 0 ? -3.2f : 3.2f));
-                slot.rotation = Quaternion.LookRotation(Vector3.right);
+                slot.position = start - fwd * ((i / 2) * 9f) + right * (i % 2 == 0 ? -3.2f : 3.2f) + Vector3.up * 0.6f;
+                slot.rotation = Quaternion.LookRotation(fwd);
                 race.gridSlots[i] = slot;
             }
 
@@ -420,17 +448,57 @@ namespace RaceReaper.EditorTools
             }
 
             var zone = new GameObject("Race Start Zone");
-            zone.transform.position = start + new Vector3(-30f, 1.5f, 0f);
+            zone.transform.SetParent(root.transform);
+            zone.transform.position = start - fwd * 30f + Vector3.up * 1.5f;
+            zone.transform.rotation = Quaternion.LookRotation(fwd);
             var trig = zone.AddComponent<BoxCollider>();
-            trig.isTrigger = true; trig.size = new Vector3(12f, 4f, 14f);
+            trig.isTrigger = true; trig.size = new Vector3(14f, 4f, 12f);
             var starter = zone.AddComponent<RaceStarter>();
             starter.race = race;
             starter.title = title;
             zone.AddComponent<MapMarker>().kind = raceId.StartsWith("boss_") ? MarkerKind.Boss : MarkerKind.Race;
             var beacon = new GameObject("Start Beacon").AddComponent<Light>();
+            beacon.transform.SetParent(root.transform);
             beacon.transform.position = zone.transform.position + Vector3.up * 3f;
-            beacon.type = LightType.Point; beacon.range = 18f; beacon.intensity = 6f; beacon.color = new Color(1f, 0.3f, 0.8f);
+            beacon.type = LightType.Point; beacon.range = 18f; beacon.intensity = 6f;
+            beacon.color = raceId.StartsWith("boss_") ? new Color(1f, 0.15f, 0.2f) : new Color(1f, 0.3f, 0.8f);
             return race;
+        }
+
+        /// <summary>Boss races 2-5 across the wider map: harbor, elevated highway and tunnel, Uptown loop, cross-town final.</summary>
+        static void BuildBossRaces(CityGridGenerator city, CarController player)
+        {
+            float rw = city.roadWidth, cell = city.blockSize + rw, h = rw / 2f;
+            float W = city.blocksX * cell + rw, D = city.blocksZ * cell + rw;
+            float rs = W + 30f, re = W + 150f, docks = W + 470f, docksEnd = docks + 6 * cell;
+            float mid = (city.blocksZ / 2) * cell + h, row1 = cell + h, row7 = (city.blocksZ - 1) * cell + h;
+            float hw = city.highwayHeight, bh = city.bridgeHeight;
+            float uptown = D + 170f, upRow = uptown + 2 * cell + h;
+            float south = -170f - (5 * cell + rw), southRow = south + 2 * cell + h;
+            float col4 = 4 * cell + h, colEast = city.blocksX * cell + h;
+
+            BuildRouteRace(player, "boss_vandal_race", "Vandal", new[]
+            {
+                new Vector3(60f, 0f, row1), new Vector3(W - h, 0f, row1), new Vector3(rs, 0f, row1), new Vector3(re, 0f, row1),
+                new Vector3(docks + h, 0f, row1), new Vector3(docks + 3 * cell + h, 0f, row1), new Vector3(docksEnd - 10f, 0f, row1),
+            }, 1.0f, 5);
+            BuildRouteRace(player, "boss_mirage_race", "Mirage", new[]
+            {
+                new Vector3(-140f, 0f, mid), new Vector3(-55f, hw, mid), new Vector3(W * 0.5f, hw, mid), new Vector3(W + 15f, hw, mid),
+                new Vector3(rs + 25f, bh, mid), new Vector3(re - 25f, bh, mid), new Vector3(re + 20f, hw * 0.6f, mid),
+                new Vector3(re + 110f, 0f, mid), new Vector3(re + 200f, 0f, mid), new Vector3(docks + h, 0f, mid), new Vector3(docks + 5 * cell, 0f, mid),
+            }, 1.03f, 7);
+            BuildRouteRace(player, "boss_hex_race", "Hex", new[]
+            {
+                new Vector3(h, 0f, D - 70f), new Vector3(h, 0f, uptown + h), new Vector3(h, 0f, upRow), new Vector3(col4, 0f, upRow),
+                new Vector3(colEast, 0f, upRow), new Vector3(colEast, 0f, uptown + h), new Vector3(colEast, 0f, D - h), new Vector3(colEast, 0f, D - 160f),
+            }, 1.06f, 9);
+            BuildRouteRace(player, "boss_sovereign_race", "Sovereign", new[]
+            {
+                new Vector3(120f, 0f, southRow), new Vector3(col4, 0f, southRow), new Vector3(col4, 0f, -170f), new Vector3(col4, 0f, h),
+                new Vector3(col4, 0f, mid), new Vector3(col4, 0f, row7), new Vector3(W - h, 0f, row7), new Vector3(rs, 0f, row7),
+                new Vector3(re, 0f, row7), new Vector3(docks + h, 0f, row7), new Vector3(docksEnd - 10f, 0f, row7),
+            }, 1.1f, 14);
         }
 
         static GameObject BuildPolicePrefab()

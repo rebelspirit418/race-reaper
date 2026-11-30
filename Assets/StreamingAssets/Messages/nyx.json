@@ -1,49 +1,263 @@
 {
-  "contact": "Nyx",
-  "nodes": [
+ "contact": "Nyx",
+ "nodes": [
+  {
+   "id": "nyx_01",
+   "from": "Nyx",
+   "lines": [
+    "Saw you lose the cops on the harbor bridge.",
+    "Not bad for a new face. Who taught you to drive like that?"
+   ],
+   "choices": [
     {
-      "id": "nyx_01",
-      "from": "Nyx",
-      "lines": ["Saw you lose the cops on the harbor bridge.", "Not bad for a new face. Who taught you to drive like that?"],
-      "choices": [
-        { "text": "Nobody. The city did.", "affection": 2, "next": "nyx_02a" },
-        { "text": "Who's asking?", "affection": 0, "next": "nyx_02b" }
-      ],
-      "minReputation": 100
+     "text": "Nobody. The city did.",
+     "affection": 2,
+     "next": "nyx_02a"
     },
     {
-      "id": "nyx_02a",
-      "from": "Nyx",
-      "lines": ["Cute answer. Meet the crew at the old parking garage. Night races start at midnight."],
-      "choices": []
-    },
-    {
-      "id": "nyx_02b",
-      "from": "Nyx",
-      "lines": ["Someone who knows which races pay and which ones get you killed. Old parking garage, midnight."],
-      "choices": []
-    },
-    {
-      "id": "nyx_03",
-      "from": "Nyx",
-      "lines": ["You won. The first boss is watching you now.", "Careful. He doesn't lose quietly."],
-      "choices": [
-        { "text": "Then I'll make it loud.", "affection": 1, "next": "" },
-        { "text": "Worried about me?", "affection": 3, "next": "" }
-      ],
-      "minReputation": 600
-    },
-    {
-      "id": "nyx_04",
-      "from": "Nyx",
-      "lines": ["Rooftop on the east tower. The city looks almost quiet from up there.", "Come up after your race. Just you."],
-      "choices": [
-        { "text": "I'll be there.", "affection": 4, "next": "" },
-        { "text": "Busy tonight.", "affection": -2, "next": "" }
-      ],
-      "minReputation": 1500,
-      "minAffection": 5,
-      "romance": true
+     "text": "Who's asking?",
+     "affection": 0,
+     "next": "nyx_02b"
     }
-  ]
+   ],
+   "minReputation": 100
+  },
+  {
+   "id": "nyx_02a",
+   "from": "Nyx",
+   "lines": [
+    "Cute answer. Meet the crew at the old parking garage. Night races start at midnight."
+   ],
+   "choices": []
+  },
+  {
+   "id": "nyx_02b",
+   "from": "Nyx",
+   "lines": [
+    "Someone who knows which races pay and which ones get you killed. Old parking garage, midnight."
+   ],
+   "choices": []
+  },
+  {
+   "id": "nyx_03",
+   "from": "Nyx",
+   "lines": [
+    "You won. The first boss is watching you now.",
+    "Careful. He doesn't lose quietly."
+   ],
+   "choices": [
+    {
+     "text": "Then I'll make it loud.",
+     "affection": 1,
+     "next": ""
+    },
+    {
+     "text": "Worried about me?",
+     "affection": 3,
+     "next": ""
+    }
+   ],
+   "minReputation": 600
+  },
+  {
+   "id": "nyx_04",
+   "from": "Nyx",
+   "lines": [
+    "Rooftop on the east tower. The city looks almost quiet from up there.",
+    "Come up after your race. Just you."
+   ],
+   "choices": [
+    {
+     "text": "I'll be there.",
+     "affection": 4,
+     "next": ""
+    },
+    {
+     "text": "Busy tonight.",
+     "affection": -2,
+     "next": ""
+    }
+   ],
+   "minReputation": 1500,
+   "minAffection": 5,
+   "romance": true
+  },
+  {
+   "id": "nyx_k1",
+   "from": "Nyx",
+   "lines": [
+    "There's something you should know before you get deeper.",
+    "Kade was my brother."
+   ],
+   "choices": [
+    {
+     "text": "I know. I was there.",
+     "affection": 2,
+     "next": ""
+    },
+    {
+     "text": "Why tell me now?",
+     "affection": 1,
+     "next": ""
+    }
+   ],
+   "minReputation": 300
+  },
+  {
+   "id": "nyx_w1",
+   "from": "Nyx",
+   "lines": [
+    "Wraith talked? He hasn't said Kade's name in three years."
+   ],
+   "choices": [
+    {
+     "text": "He said it wasn't an accident.",
+     "affection": 1,
+     "next": "nyx_w2"
+    },
+    {
+     "text": "He said enough.",
+     "affection": 0,
+     "next": ""
+    }
+   ],
+   "requiresBossDefeated": "boss_wraith"
+  },
+  {
+   "id": "nyx_w2",
+   "from": "Nyx",
+   "lines": [
+    "Then we stop guessing.",
+    "Vandal keeps paper on every car that goes through his yard. Start at the harbor."
+   ],
+   "choices": []
+  },
+  {
+   "id": "nyx_v1",
+   "from": "Nyx",
+   "lines": [
+    "Cut brake lines. On an order.",
+    "Give me a minute. I need to breathe."
+   ],
+   "choices": [
+    {
+     "text": "Take your time.",
+     "affection": 3,
+     "next": ""
+    },
+    {
+     "text": "We don't have time.",
+     "affection": -1,
+     "next": ""
+    }
+   ],
+   "requiresBossDefeated": "boss_vandal"
+  },
+  {
+   "id": "nyx_m1",
+   "from": "Nyx",
+   "lines": [
+    "2:14. I remember that time.",
+    "I was on the phone with him at 2:13."
+   ],
+   "choices": [
+    {
+     "text": "What did he say?",
+     "affection": 2,
+     "next": "nyx_m2"
+    },
+    {
+     "text": "Where do I find Hex?",
+     "affection": 0,
+     "next": ""
+    }
+   ],
+   "requiresBossDefeated": "boss_mirage"
+  },
+  {
+   "id": "nyx_m2",
+   "from": "Nyx",
+   "lines": [
+    "That he'd beat you home. He always said that.",
+    "Hex lives in Uptown's cameras. I'll get you a way in."
+   ],
+   "choices": []
+  },
+  {
+   "id": "nyx_h1",
+   "from": "Nyx",
+   "lines": [
+    "You saw it. I can't watch it. Is it him?"
+   ],
+   "choices": [
+    {
+     "text": "It's Sovereign.",
+     "affection": 1,
+     "next": ""
+    },
+    {
+     "text": "You don't need to see it.",
+     "affection": 3,
+     "next": ""
+    }
+   ],
+   "requiresBossDefeated": "boss_hex"
+  },
+  {
+   "id": "nyx_h2",
+   "from": "Nyx",
+   "lines": [
+    "Whatever happens tomorrow night...",
+    "Thanks for not leaving me alone in this."
+   ],
+   "choices": [
+    {
+     "text": "You're not alone.",
+     "affection": 3,
+     "next": ""
+    },
+    {
+     "text": "Let's just finish it.",
+     "affection": 0,
+     "next": ""
+    }
+   ],
+   "requiresBossDefeated": "boss_hex",
+   "minAffection": 10,
+   "romance": true
+  },
+  {
+   "id": "nyx_s1",
+   "from": "Nyx",
+   "lines": [
+    "It's on every screen. They're putting him in the back of his own car.",
+    "Come up to the roof. I want to see the city with you before it wakes up."
+   ],
+   "choices": [
+    {
+     "text": "On my way.",
+     "affection": 5,
+     "next": ""
+    },
+    {
+     "text": "I need to drive.",
+     "affection": 0,
+     "next": ""
+    }
+   ],
+   "requiresBossDefeated": "boss_sovereign",
+   "minAffection": 8,
+   "romance": true
+  },
+  {
+   "id": "nyx_s2",
+   "from": "Nyx",
+   "lines": [
+    "Kade can rest now. So can you.",
+    "...Or not. Word is a federal unit wants to meet the Reaper."
+   ],
+   "choices": [],
+   "requiresBossDefeated": "boss_sovereign"
+  }
+ ]
 }

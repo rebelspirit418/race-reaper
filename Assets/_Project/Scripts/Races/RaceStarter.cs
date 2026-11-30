@@ -42,6 +42,7 @@ namespace RaceReaper.Races
         void Update()
         {
             if (!_playerCarInZone || !race || race.Running) return;
+            if (UI.CutscenePlayer.Instance && UI.CutscenePlayer.Instance.Playing) return;
             if (HeatSystem.Instance && HeatSystem.Instance.InPursuit) return;
             if (!InputReader.InteractPressed) return;
             var career = CareerManager.Instance;
@@ -53,7 +54,9 @@ namespace RaceReaper.Races
                 var ai = r ? r.GetComponent<RivalAI>() : null;
                 if (ai) ai.player = _playerCarInZone.transform;
             }
-            race.StartRace(_playerCarInZone);
+            var car = _playerCarInZone;
+            if (boss != null && StoryDirector.Instance) StoryDirector.Instance.PlayBossIntro(boss, race, car.transform, () => race.StartRace(car));
+            else race.StartRace(car);
         }
 
         void OnGUI()
