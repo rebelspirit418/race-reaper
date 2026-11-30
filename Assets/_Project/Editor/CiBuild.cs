@@ -78,6 +78,15 @@ namespace RaceReaper.EditorTools
             city.lampPoleMaterial = MakeMat("LampPole", new Color(0.05f, 0.05f, 0.06f), 0.8f, 0.5f);
             city.beaconMaterial = MakeMat("RoofBeacon", new Color(1f, 0.05f, 0.05f), 0f, 0.5f, new Color(1f, 0.05f, 0.05f) * 12f);
             city.roofGearMaterial = MakeMat("RoofGear", new Color(0.09f, 0.09f, 0.1f), 0.4f, 0.4f);
+            city.shopfrontMaterials = new[]
+            {
+                MakeMat("ShopWarm", new Color(1f, 0.85f, 0.6f), 0.2f, 0.9f, new Color(1f, 0.78f, 0.5f) * 2.2f),
+                MakeMat("ShopCold", new Color(0.7f, 0.85f, 1f), 0.2f, 0.9f, new Color(0.6f, 0.8f, 1f) * 2.0f),
+                MakeMat("ShopMagenta", new Color(1f, 0.4f, 0.8f), 0.2f, 0.9f, new Color(1f, 0.3f, 0.75f) * 2.2f),
+                MakeMat("ShopDim", new Color(0.3f, 0.28f, 0.25f), 0.2f, 0.9f, new Color(0.35f, 0.3f, 0.22f) * 1.2f),
+            };
+            city.parkedCarPrefabs = BuildParkedCars();
+            city.parkingChance = 0.18f;
             city.lampHeadMaterial = MakeMat("LampHead", new Color(1f, 0.8f, 0.5f), 0f, 0.5f, new Color(1f, 0.72f, 0.4f) * 6f);
             city.neonMaterials = new[]
             {
@@ -846,6 +855,72 @@ namespace RaceReaper.EditorTools
             {
                 river.position = new Vector3(river.position.x, river.position.y, (zMin + zMax) / 2f);
                 river.localScale = new Vector3(river.localScale.x, 1f, (zMax - zMin) / 10f);
+            }
+            return list.ToArray();
+        }
+
+
+        /// <summary>Visual-only parked cars: each CC0 model merged into one mesh (one renderer, a submesh per material).</summary>
+        static GameObject[] BuildParkedCars()
+        {
+            string[] ids = { "skipjack", "broadside", "longnote", "quickstep", "bluehour" };
+            Color[] paints = { new Color(0.08f, 0.08f, 0.09f), new Color(0.5f, 0.5f, 0.52f), new Color(0.35f, 0.04f, 0.05f), new Color(0.05f, 0.1f, 0.25f), new Color(0.85f, 0.85f, 0.82f) };
+            var list = new System.Collections.Generic.List<GameObject>();
+            Directory.CreateDirectory("Assets/_Project/Art/Meshes");
+            Directory.CreateDirectory("Assets/_Project/Prefabs");
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (!CarModels.Exists(ids[i])) continue;
+                var temp = new GameObject("temp");
+                var mats = new System.Collections.Generic.Dictionary<string, Material>
+                {
+                    ["paint"] = MakeMat("ParkedPaint" + i, paints[i], 0.8f, 0.88f),
+                    ["glass"] = MakeMat("CarGlass", new Color(0.02f, 0.025f, 0.035f), 0.9f, 0.97f),
+                    ["trim"] = MakeMat("CarTrim", new Color(0.015f, 0.015f, 0.018f), 0.2f, 0.5f),
+                    ["interior"] = MakeMat("CarTrim", new Color(0.015f, 0.015f, 0.018f), 0.2f, 0.5f),
+                    ["chrome"] = MakeMat("CarChrome", new Color(0.55f, 0.58f, 0.62f), 1f, 0.9f),
+                    ["headlight"] = MakeMat("ParkedLamp", new Color(0.7f, 0.72f, 0.75f), 0.5f, 0.95f),
+                    ["taillight"] = MakeMat("ParkedTail", new Color(0.35f, 0.02f, 0.03f), 0.3f, 0.9f),
+                    ["signal"] = MakeMat("ParkedSignal", new Color(0.5f, 0.25f, 0.05f), 0.3f, 0.9f),
+                    ["tyre"] = MakeMat("Tire", new Color(0.02f, 0.02f, 0.022f), 0f, 0.3f),
+                    ["rim"] = MakeMat("Rim", new Color(0.7f, 0.72f, 0.76f), 1f, 0.85f),
+                };
+                var model = CarModels.Build(ids[i], temp.transform, mats);
+                var byMat = new System.Collections.Generic.Dictionary<Material, System.Collections.Generic.List<CombineInstance>>();
+                foreach (var mf in temp.GetComponentsInChildren<MeshFilter>())
+                {
+                    var mr = mf.GetComponent<MeshRenderer>();
+                    if (!mf.sharedMesh || !mr) continue;
+                    if (!byMat.TryGetValue(mr.sharedMaterial, out var l)) byMat[mr.sharedMaterial] = l = new System.Collections.Generic.List<CombineInstance>();
+                    l.Add(new CombineInstance { mesh = mf.sharedMesh, transform = temp.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix });
+                }
+                var parts = new System.Collections.Generic.List<CombineInstance>();
+                var partMats = new System.Collections.Generic.List<Material>();
+                foreach (var kv in byMat)
+                {
+                    var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                    m.CombineMeshes(kv.Value.ToArray(), true, true);
+                    parts.Add(new CombineInstance { mesh = m, transform = Matrix4x4.identity });
+                    partMats.Add(kv.Key);
+                }
+                var merged = new Mesh { name = "Parked_" + ids[i], indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                merged.CombineMeshes(parts.ToArray(), false, false);
+                merged.RecalculateBounds();
+                string meshPath = $"Assets/_Project/Art/Meshes/Parked_{ids[i]}.asset";
+                AssetDatabase.DeleteAsset(meshPath);
+                AssetDatabase.CreateAsset(merged, meshPath);
+                UnityEngine.Object.DestroyImmediate(temp);
+
+                var go = new GameObject("Parked " + ids[i]);
+                go.AddComponent<MeshFilter>().sharedMesh = merged;
+                go.AddComponent<MeshRenderer>().sharedMaterials = partMats.ToArray();
+                var col = go.AddComponent<BoxCollider>();
+                col.center = merged.bounds.center + Vector3.up * 0.15f;
+                col.size = merged.bounds.size - Vector3.up * 0.3f;
+                string path = $"Assets/_Project/Prefabs/Parked_{ids[i]}.prefab";
+                AssetDatabase.DeleteAsset(path);
+                list.Add(PrefabUtility.SaveAsPrefabAsset(go, path));
+                UnityEngine.Object.DestroyImmediate(go);
             }
             return list.ToArray();
         }

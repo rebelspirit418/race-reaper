@@ -36,6 +36,9 @@ namespace RaceReaper.World
         public Material[] neonMaterials;
         public Material beaconMaterial;          // red aircraft lights on tall roofs
         public Material roofGearMaterial;        // AC units, stair huts, masts
+        public Material[] shopfrontMaterials;    // lit ground-floor windows
+        public GameObject[] parkedCarPrefabs;    // visual-only cars parked along the curbs
+        [Range(0f, 1f)] public float parkingChance = 0.3f;
         [Range(0f, 1f)] public float neonChance = 0.35f;
         public float windowBayWidth = 4f;
         public float windowFloorHeight = 3.5f;
@@ -142,9 +145,59 @@ namespace RaceReaper.World
 
             if (addStreetLights) BuildStreetLights(cell, width, depth);
             BuildStreetProps(cell);
+            BuildParking(cell);
             BuildMarkings(cell, width, depth);
             if (buildOutskirts) BuildOutskirts(cell, width, depth);
             if (!GetComponent<BeaconBlinker>()) gameObject.AddComponent<BeaconBlinker>();
+        }
+
+        // Ground floor: a lit shop window strip on each face, so streets glow at eye level.
+        void AddShopfronts(Transform parent, Vector3 lotCenter, float size)
+        {
+            if (shopfrontMaterials == null || shopfrontMaterials.Length == 0) return;
+            foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            {
+                if (Random.value < 0.25f) continue;   // some blank walls
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = "Shopfront";
+                DestroyImmediateSafe(g.GetComponent<Collider>());
+                g.transform.SetParent(parent, false);
+                g.transform.localPosition = lotCenter + dir * (size / 2f + 0.06f) + Vector3.up * 1.9f;
+                g.transform.localRotation = Quaternion.LookRotation(dir);
+                g.transform.localScale = new Vector3(size * Random.Range(0.45f, 0.85f), 2.6f, 0.08f);
+                g.GetComponent<Renderer>().sharedMaterial = shopfrontMaterials[Random.Range(0, shopfrontMaterials.Length)];
+                g.isStatic = true;
+            }
+        }
+
+        // Parked cars along both curbs of every street, away from intersections.
+        void BuildParking(float cell)
+        {
+            if (parkedCarPrefabs == null || parkedCarPrefabs.Length == 0) return;
+            var root = new GameObject("Parked Cars").transform;
+            root.SetParent(transform, false);
+            float curb = roadWidth / 2f - 1.3f;
+            for (int x = 0; x < blocksX; x++)
+                for (int z = 0; z <= blocksZ; z++)
+                    for (float t = roadWidth + 8f; t < cell - 8f; t += 7f)
+                        foreach (float side in new[] { -1f, 1f })
+                            if (Random.value < parkingChance)
+                                Park(root, new Vector3(x * cell + t, 0f, z * cell + roadWidth / 2f + side * curb), side > 0 ? 90f : -90f);
+            for (int z = 0; z < blocksZ; z++)
+                for (int x = 0; x <= blocksX; x++)
+                    for (float t = roadWidth + 8f; t < cell - 8f; t += 7f)
+                        foreach (float side in new[] { -1f, 1f })
+                            if (Random.value < parkingChance)
+                                Park(root, new Vector3(x * cell + roadWidth / 2f + side * curb, 0f, z * cell + t), side > 0 ? 180f : 0f);
+        }
+
+        void Park(Transform root, Vector3 pos, float yaw)
+        {
+            var car = Instantiate(parkedCarPrefabs[Random.Range(0, parkedCarPrefabs.Length)], root);
+            car.name = "Parked Car";
+            car.transform.localPosition = pos;
+            car.transform.localRotation = Quaternion.Euler(0f, yaw + Random.Range(-2f, 2f), 0f);
+            car.isStatic = true;
         }
 
         // Skyline detail: roof gear, a stair hut, masts with blinking beacons, rooftop billboards.
@@ -233,6 +286,7 @@ namespace RaceReaper.World
                         if (neonMaterials != null && neonMaterials.Length > 0 && Random.value < neonChance)
                             AddNeonSign(parent, p, lot * 0.9f, h);
                         AddRooftop(parent, p, lot * 0.9f, h);
+                        AddShopfronts(parent, p, lot * 0.9f);
                     }
                     b.name = "Building";
                     b.isStatic = true;
