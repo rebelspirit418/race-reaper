@@ -35,6 +35,7 @@ namespace RaceReaper.EditorTools
         {
             EnsureUrp();
             MatCache.Clear();
+            MeshCache.Clear();
             Directory.CreateDirectory("Assets/_Project/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -225,30 +226,26 @@ namespace RaceReaper.EditorTools
             var glassMat = MakeMat("CarGlass", new Color(0.02f, 0.025f, 0.035f), 0.9f, 0.97f);
             var trimMat = MakeMat("CarTrim", new Color(0.015f, 0.015f, 0.018f), 0.2f, 0.5f);
 
-            // Collider body (lower slab) + sculpted panels: a low 2000s tuner coupe silhouette.
-            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            body.name = "Body";
+            // Smooth lofted body (paint + glass submeshes) with wheel arches; a box collider keeps physics simple.
+            bool coupe = isPlayer || name.Contains("Rival");
+            var shape = coupe ? CarBodyMesh.Coupe : CarBodyMesh.Sedan;
+            var body = new GameObject("Body");
             body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0, 0.5f, 0);
-            body.transform.localScale = new Vector3(1.86f, 0.42f, 4.4f);
-            body.GetComponent<Renderer>().sharedMaterial = paintMat;
-            Part(root.transform, "Hood", new Vector3(0, 0.74f, 1.35f), new Vector3(1.78f, 0.12f, 1.7f), new Vector3(-4f, 0, 0), paintMat);
-            Part(root.transform, "Trunk", new Vector3(0, 0.76f, -1.75f), new Vector3(1.78f, 0.12f, 0.9f), new Vector3(3f, 0, 0), paintMat);
-            Part(root.transform, "Windshield", new Vector3(0, 0.98f, 0.38f), new Vector3(1.55f, 0.06f, 0.95f), new Vector3(-28f, 0, 0), glassMat);
-            Part(root.transform, "Roof", new Vector3(0, 1.17f, -0.38f), new Vector3(1.5f, 0.07f, 0.9f), Vector3.zero, paintMat);
-            Part(root.transform, "Rear Window", new Vector3(0, 0.99f, -1.05f), new Vector3(1.5f, 0.06f, 0.75f), new Vector3(30f, 0, 0), glassMat);
-            Part(root.transform, "Side Glass L", new Vector3(-0.76f, 0.98f, -0.32f), new Vector3(0.04f, 0.3f, 1.5f), Vector3.zero, glassMat);
-            Part(root.transform, "Side Glass R", new Vector3(0.76f, 0.98f, -0.32f), new Vector3(0.04f, 0.3f, 1.5f), Vector3.zero, glassMat);
-            Part(root.transform, "Skirt L", new Vector3(-0.95f, 0.32f, 0), new Vector3(0.08f, 0.16f, 3.2f), Vector3.zero, trimMat);
-            Part(root.transform, "Skirt R", new Vector3(0.95f, 0.32f, 0), new Vector3(0.08f, 0.16f, 3.2f), Vector3.zero, trimMat);
-            Part(root.transform, "Front Splitter", new Vector3(0, 0.3f, 2.2f), new Vector3(1.9f, 0.05f, 0.25f), Vector3.zero, trimMat);
-            Part(root.transform, "Grille", new Vector3(0, 0.5f, 2.205f), new Vector3(1.1f, 0.16f, 0.02f), Vector3.zero, trimMat);
-            Part(root.transform, "Diffuser", new Vector3(0, 0.33f, -2.2f), new Vector3(1.6f, 0.1f, 0.2f), Vector3.zero, trimMat);
-            Part(root.transform, "Spoiler Strut L", new Vector3(-0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
-            Part(root.transform, "Spoiler Strut R", new Vector3(0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
-            Part(root.transform, "Spoiler Wing", new Vector3(0, 1.05f, -2.05f), new Vector3(1.75f, 0.04f, 0.32f), new Vector3(-6f, 0, 0), paintMat);
-            Part(root.transform, "Mirror L", new Vector3(-0.98f, 0.92f, 0.25f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
-            Part(root.transform, "Mirror R", new Vector3(0.98f, 0.92f, 0.25f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
+            body.AddComponent<MeshFilter>().sharedMesh = CarMesh(coupe ? "Coupe" : "Sedan", shape);
+            body.AddComponent<MeshRenderer>().sharedMaterials = new[] { paintMat, glassMat };
+            var box = body.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, 0.55f, 0);
+            box.size = new Vector3(shape.halfWidth * 2f, 0.6f, shape.length);
+            Part(root.transform, "Skirt L", new Vector3(-shape.halfWidth - 0.02f, shape.sill + 0.06f, 0.02f), new Vector3(0.08f, 0.14f, 1.8f), Vector3.zero, trimMat);
+            Part(root.transform, "Skirt R", new Vector3(shape.halfWidth + 0.02f, shape.sill + 0.06f, 0.02f), new Vector3(0.08f, 0.14f, 1.8f), Vector3.zero, trimMat);
+            Part(root.transform, "Front Splitter", new Vector3(0, shape.sill + 0.02f, shape.length / 2f - 0.08f), new Vector3(1.4f, 0.05f, 0.22f), Vector3.zero, trimMat);
+            Part(root.transform, "Grille", new Vector3(0, shape.noseHeight - 0.2f, shape.length / 2f - 0.02f), new Vector3(0.55f, 0.12f, 0.05f), Vector3.zero, trimMat);
+            Part(root.transform, "Diffuser", new Vector3(0, shape.sill + 0.06f, -shape.length / 2f + 0.06f), new Vector3(1.2f, 0.1f, 0.18f), Vector3.zero, trimMat);
+            if (coupe) Part(root.transform, "Spoiler Strut L", new Vector3(-0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
+            if (coupe) Part(root.transform, "Spoiler Strut R", new Vector3(0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
+            if (coupe) Part(root.transform, "Spoiler Wing", new Vector3(0, 1.05f, -2.05f), new Vector3(1.75f, 0.04f, 0.32f), new Vector3(-6f, 0, 0), paintMat);
+            Part(root.transform, "Mirror L", new Vector3(-shape.cabinHalfWidth - 0.16f, shape.hoodHeight + 0.12f, shape.windshieldBase - 0.6f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
+            Part(root.transform, "Mirror R", new Vector3(shape.cabinHalfWidth + 0.16f, shape.hoodHeight + 0.12f, shape.windshieldBase - 0.6f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
 
             var com = new GameObject("CenterOfMass").transform;
             com.SetParent(root.transform, false);
@@ -295,7 +292,7 @@ namespace RaceReaper.EditorTools
 
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
-            AddCarLights(root.transform, isPlayer);
+            AddCarLights(root.transform, isPlayer, shape);
             if (isPlayer)
             {
                 root.AddComponent<TakedownDetector>(); root.AddComponent<PerformanceTuning>(); root.AddComponent<CarDamage>();
@@ -447,14 +444,31 @@ namespace RaceReaper.EditorTools
             return ch;
         }
 
-        static void AddCarLights(Transform car, bool underglow)
+        static Mesh CarMesh(string style, CarBodyMesh.Shape shape)
+        {
+            string path = $"Assets/_Project/Art/Meshes/CarBody_{style}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing && MeshCache.Contains(path)) return existing;
+            Directory.CreateDirectory("Assets/_Project/Art/Meshes");
+            AssetDatabase.DeleteAsset(path);
+            var mesh = CarBodyMesh.Build(shape, "CarBody_" + style);
+            AssetDatabase.CreateAsset(mesh, path);
+            MeshCache.Add(path);
+            return mesh;
+        }
+
+        static readonly System.Collections.Generic.HashSet<string> MeshCache = new System.Collections.Generic.HashSet<string>();
+
+        static void AddCarLights(Transform car, bool underglow, CarBodyMesh.Shape shape)
         {
             var head = MakeMat("Headlight", Color.white, 0f, 0.9f, new Color(1f, 0.95f, 0.85f) * 8f);
             var tail = MakeMat("Taillight", new Color(0.6f, 0f, 0f), 0f, 0.9f, new Color(1f, 0.05f, 0.05f) * 6f);
-            foreach (float x in new[] { -0.65f, 0.65f })
+            float half = shape.length / 2f;
+            foreach (float x in new[] { -0.5f, 0.5f })
             {
-                Box(car, $"Headlight", new Vector3(x, 0.6f, 2.21f), new Vector3(0.45f, 0.14f, 0.04f), head);
-                Box(car, $"Taillight", new Vector3(x, 0.65f, -2.21f), new Vector3(0.5f, 0.12f, 0.04f), tail);
+                // Set just inside the tapered nose and tail so the lamps sit flush with the body.
+                Box(car, $"Headlight", new Vector3(x, shape.noseHeight - 0.1f, half - 0.03f), new Vector3(0.34f, 0.1f, 0.06f), head);
+                Box(car, $"Taillight", new Vector3(x, shape.tailHeight - 0.14f, -half + 0.03f), new Vector3(0.38f, 0.09f, 0.06f), tail);
             }
             var spot = new GameObject("Headlight Beam").AddComponent<Light>();
             spot.transform.SetParent(car, false);
