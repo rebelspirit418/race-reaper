@@ -32,7 +32,11 @@ Read `docs/DESIGN.md` for the full design.
 | Phone | MessengerSystem (Nyx conversations from StreamingAssets/Messages, affection, romance) |
 | Races | RaceManager, RaceCheckpoint, RivalAI, BossDefinition, BossProgression (5 bosses), RaceStarter (open-road start zone, vs 3, boss-locked), CareerManager (5 bosses, wins, prizes) |
 | UI | DebugHud (temporary OnGUI), ScreenTransition (2000s flash/glitch/letterbox/static), UiState, ProximityMenu, GarageMenu, ClothingStore, MapMarker, Minimap, GameFlow (title/pause/settings/perks), CutscenePlayer, IntroCutscene |
-| Animation | AnimEvents, ProceduralHumanoid (jointed body from primitives), ProceduralAnimator (locomotion + action poses) |
+| Animation | AnimEvents, ProceduralHumanoid + ProceduralAnimator (fallback), HumanoidLibrary, HumanoidVisuals (skinned Mixamo body or fallback), MixamoAnimator |
+
+## Art pipeline
+- Editor helpers: `RealAssets` (ambientCG textures, Poly Haven HDRI), `CarModels` (CC0 zuujis cars as OBJ parts, `tools/glb2obj.py`), `MixamoRig` (avatar, clips, controller, Human prefab), `CiBuild.BuildDistricts` (Docklands, Uptown, Southside + connectors).
+- Third-party art in `Assets/ThirdParty/` is plain git (no LFS: uploads are blocked from the build agent). Mixamo FBX are re-exported by `tools/mixamo_strip.py` (Blender bpy).
 
 ## Status
 Compiles and builds. Windows .exe is produced by GitHub Actions (`.github/workflows/build-windows.yml`, game-ci, Unity 6000.3.27f2).
