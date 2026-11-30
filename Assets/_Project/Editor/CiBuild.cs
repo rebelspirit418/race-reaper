@@ -644,21 +644,35 @@ namespace RaceReaper.EditorTools
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
             var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(1.4f); bloom.threshold.Override(0.8f); bloom.scatter.Override(0.75f);
+            bloom.intensity.Override(1.9f); bloom.threshold.Override(0.9f); bloom.scatter.Override(0.8f);
+            bloom.tint.Override(new Color(1f, 0.9f, 0.85f));
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var ca = profile.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(0.4f); ca.contrast.Override(20f); ca.saturation.Override(-10f);
-            ca.colorFilter.Override(new Color(0.92f, 0.88f, 1f));
+            ca.postExposure.Override(0.35f); ca.contrast.Override(24f); ca.saturation.Override(-6f);
+            ca.colorFilter.Override(new Color(0.95f, 0.92f, 1f));
+            // Mid-2000s night grade: teal-blue shadows, warm sodium/neon highlights.
+            var split = profile.Add<SplitToning>(true);
+            split.shadows.Override(new Color(0.22f, 0.42f, 0.62f)); split.highlights.Override(new Color(1f, 0.58f, 0.36f)); split.balance.Override(-15f);
+            var lgg = profile.Add<LiftGammaGain>(true);
+            lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.06f, -0.02f)); lgg.gain.Override(new Vector4(1.04f, 1f, 0.96f, 0.05f));
             var vig = profile.Add<Vignette>(true);
-            vig.intensity.Override(0.33f);
+            vig.intensity.Override(0.36f); vig.smoothness.Override(0.45f);
             var chroma = profile.Add<ChromaticAberration>(true);
             chroma.intensity.Override(0.12f);
+            var grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Medium2); grain.intensity.Override(0.22f); grain.response.Override(0.85f);
+            var blur = profile.Add<MotionBlur>(true);
+            blur.quality.Override(MotionBlurQuality.High); blur.intensity.Override(0f); blur.clamp.Override(0.06f);
+            var lens = profile.Add<LensDistortion>(true);
+            lens.intensity.Override(0f);
             foreach (var comp in profile.components) AssetDatabase.AddObjectToAsset(comp, profile);
             AssetDatabase.SaveAssets();
             var vol = new GameObject("Post FX").AddComponent<Volume>();
             vol.isGlobal = true;
             vol.sharedProfile = profile;
+            new GameObject("Wet Reflections").AddComponent<RaceReaper.World.WetReflections>();
+            vol.gameObject.AddComponent<RaceReaper.Vehicle.SpeedEffects>().volume = vol;
         }
 
         /// <summary>Procedural skyscraper facade: dark wall, glass windows, about a third lit warm or cool.</summary>
