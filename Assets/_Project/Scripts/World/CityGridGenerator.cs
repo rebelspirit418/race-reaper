@@ -35,6 +35,16 @@ namespace RaceReaper.World
         public float windowFloorHeight = 3.5f;
         public int windowsPerTexture = 8;
 
+        [Header("Highway, river, bridge, tunnel (R3)")]
+        public bool buildOutskirts = true;
+        public float highwayHeight = 16f;
+        public float bridgeHeight = 26f;
+        public float deckWidth = 13f;
+        public Material deckMaterial;
+        public Material railMaterial;
+        public Material waterMaterial;
+        public Material groundMaterial;
+
         static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
 
         /// <summary>Window textures are tiled per building at runtime so every tower gets real-size floors.</summary>
@@ -95,6 +105,7 @@ namespace RaceReaper.World
 
             if (addStreetLights) BuildStreetLights(cell, width, depth);
             BuildMarkings(cell, width, depth);
+            if (buildOutskirts) BuildOutskirts(cell, width, depth);
         }
 
         void BuildBlock(Transform parent, Vector3 center)
@@ -174,6 +185,171 @@ namespace RaceReaper.World
             l.color = streetLightColor;
             l.shadows = LightShadows.None;
             l.renderMode = LightRenderMode.Auto;
+        }
+
+        // ---------- Outskirts: west apron, elevated highway through portal towers, river, high bridge, far bank tunnel ----------
+
+        void BuildOutskirts(float cell, float width, float depth)
+        {
+            var root = new GameObject("Outskirts").transform;
+            root.SetParent(transform, false);
+            float z = (blocksZ / 2) * cell + roadWidth / 2f;   // highway runs above the middle east-west road
+            float riverStart = width + 30f, riverEnd = width + 150f;
+
+            Ground(root, -170f, 0f, -170f, depth + 170f);
+            Ground(root, width, riverStart, -170f, depth + 170f);
+            Ground(root, riverEnd, width + 470f, -170f, depth + 170f);
+            Ground(root, 0f, width, -170f, 0f);
+            Ground(root, 0f, width, depth, depth + 170f);
+            var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            water.name = "River";
+            water.transform.SetParent(root, false);
+            water.transform.localPosition = new Vector3((riverStart + riverEnd) / 2f, -2.5f, depth / 2f);
+            water.transform.localScale = new Vector3((riverEnd - riverStart) / 10f, 1f, (depth + 340f) / 10f);
+            if (waterMaterial) water.GetComponent<Renderer>().sharedMaterial = waterMaterial;
+            DestroyImmediateSafe(water.GetComponent<Collider>());
+
+            Vector3[] path =
+            {
+                new Vector3(-150f, 0.05f, z),
+                new Vector3(-55f, highwayHeight, z),
+                new Vector3(width + 15f, highwayHeight, z),
+                new Vector3(riverStart + 25f, bridgeHeight, z),
+                new Vector3(riverEnd - 25f, bridgeHeight, z),
+                new Vector3(riverEnd + 20f, highwayHeight * 0.6f, z),
+                new Vector3(riverEnd + 110f, 0.05f, z),
+            };
+            var deck = new GameObject("Elevated Highway").transform;
+            deck.SetParent(root, false);
+            for (int i = 0; i < path.Length - 1; i++) DeckSegment(deck, path[i], path[i + 1]);
+
+            // Portal towers: skyscrapers the highway drives straight through.
+            foreach (float fx in new[] { 0.3f, 0.7f })
+                PortalTower(root, new Vector3(Mathf.Round(width * fx), 0f, z));
+
+            Tunnel(root, new Vector3(riverEnd + 130f, 0f, z), 140f);
+        }
+
+        void Ground(Transform root, float x0, float x1, float z0, float z1)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            g.name = "Ground";
+            g.transform.SetParent(root, false);
+            g.transform.localPosition = new Vector3((x0 + x1) / 2f, 0f, (z0 + z1) / 2f);
+            g.transform.localScale = new Vector3((x1 - x0) / 10f, 1f, (z1 - z0) / 10f);
+            if (groundMaterial) g.GetComponent<Renderer>().sharedMaterial = groundMaterial;
+            g.isStatic = true;
+        }
+
+        void DeckSegment(Transform root, Vector3 a, Vector3 b)
+        {
+            Vector3 dir = b - a;
+            float len = dir.magnitude;
+            Quaternion rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            Vector3 mid = (a + b) / 2f;
+
+            var d = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            d.name = "Deck";
+            d.transform.SetParent(root, false);
+            d.transform.localPosition = mid - rot * Vector3.up * 0.4f;
+            d.transform.localRotation = rot;
+            d.transform.localScale = new Vector3(deckWidth, 0.8f, len + 0.6f);
+            if (deckMaterial) d.GetComponent<Renderer>().sharedMaterial = deckMaterial;
+            d.isStatic = true;
+
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rail.name = "Guard Rail";
+                rail.transform.SetParent(root, false);
+                rail.transform.localPosition = mid + rot * new Vector3(side * (deckWidth / 2f - 0.2f), 0.5f, 0f);
+                rail.transform.localRotation = rot;
+                rail.transform.localScale = new Vector3(0.3f, 1f, len + 0.6f);
+                if (railMaterial) rail.GetComponent<Renderer>().sharedMaterial = railMaterial;
+            }
+
+            // Pillars and lamps along the segment.
+            for (float t = 15f; t < len; t += 25f)
+            {
+                Vector3 p = a + dir.normalized * t;
+                if (p.y > 3f)
+                {
+                    float bottom = p.y > 20f ? -12f : 0f;   // bridge pillars go into the river
+                    var pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    pillar.name = "Pillar";
+                    pillar.transform.SetParent(root, false);
+                    float h = p.y - 0.8f - bottom;
+                    pillar.transform.localPosition = new Vector3(p.x, bottom + h / 2f, p.z);
+                    pillar.transform.localScale = new Vector3(2.2f, h, 2.2f);
+                    if (railMaterial) pillar.GetComponent<Renderer>().sharedMaterial = railMaterial;
+                    pillar.isStatic = true;
+                }
+                var lamp = new GameObject("Highway Lamp").AddComponent<Light>();
+                lamp.transform.SetParent(root, false);
+                lamp.transform.localPosition = p + Vector3.up * 6f;
+                lamp.type = LightType.Point; lamp.range = 24f; lamp.intensity = 3f;
+                lamp.color = streetLightColor; lamp.shadows = LightShadows.None;
+            }
+        }
+
+        void PortalTower(Transform root, Vector3 basePos)
+        {
+            float clear = highwayHeight + 9f, top = clear + Random.Range(40f, 70f), span = deckWidth + 6f;
+            var t = new GameObject("Portal Tower").transform;
+            t.SetParent(root, false);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leg.name = "Building";
+                leg.transform.SetParent(t, false);
+                leg.transform.localPosition = basePos + new Vector3(0f, clear / 2f, side * (span / 2f + 3f));
+                leg.transform.localScale = new Vector3(26f, clear, 6f);
+                if (buildingMaterial) leg.GetComponent<Renderer>().sharedMaterial = buildingMaterial;
+            }
+            var upper = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            upper.name = "Building";
+            upper.transform.SetParent(t, false);
+            upper.transform.localPosition = basePos + new Vector3(0f, clear + (top - clear) / 2f, 0f);
+            upper.transform.localScale = new Vector3(26f, top - clear, span + 12f);
+            if (buildingMaterial) upper.GetComponent<Renderer>().sharedMaterial = buildingMaterial;
+            for (int i = -1; i <= 1; i++)
+            {
+                var l = new GameObject("Portal Light").AddComponent<Light>();
+                l.transform.SetParent(t, false);
+                l.transform.localPosition = basePos + new Vector3(i * 9f, clear - 1.5f, 0f);
+                l.type = LightType.Point; l.range = 16f; l.intensity = 4f;
+                l.color = new Color(0.7f, 0.4f, 1f); l.shadows = LightShadows.None;
+            }
+        }
+
+        void Tunnel(Transform root, Vector3 entry, float length)
+        {
+            var t = new GameObject("Tunnel").transform;
+            t.SetParent(root, false);
+            float w = roadWidth + 2f, h = 7.5f;
+            Vector3 c = entry + new Vector3(length / 2f, 0f, 0f);
+            void Slab(string n, Vector3 pos, Vector3 size)
+            {
+                var s = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                s.name = n;
+                s.transform.SetParent(t, false);
+                s.transform.localPosition = pos;
+                s.transform.localScale = size;
+                if (railMaterial) s.GetComponent<Renderer>().sharedMaterial = railMaterial;
+                s.isStatic = true;
+            }
+            Slab("Tunnel Roof", c + Vector3.up * (h + 1f), new Vector3(length, 2f, w + 4f));
+            Slab("Tunnel Wall L", c + new Vector3(0f, h / 2f, -(w / 2f + 1f)), new Vector3(length, h, 2f));
+            Slab("Tunnel Wall R", c + new Vector3(0f, h / 2f, w / 2f + 1f), new Vector3(length, h, 2f));
+            Slab("Hill", c + new Vector3(0f, h + 9f, 0f), new Vector3(length - 10f, 14f, w + 60f));
+            for (float x = 8f; x < length; x += 14f)
+            {
+                var l = new GameObject("Tunnel Light").AddComponent<Light>();
+                l.transform.SetParent(t, false);
+                l.transform.localPosition = entry + new Vector3(x, h - 0.6f, 0f);
+                l.type = LightType.Point; l.range = 12f; l.intensity = 3f;
+                l.color = new Color(1f, 0.6f, 0.25f); l.shadows = LightShadows.None;
+            }
         }
 
         void BuildSidewalk(Transform parent, Vector3 center)

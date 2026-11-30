@@ -54,6 +54,10 @@ namespace RaceReaper.EditorTools
             var cityGo = new GameObject("City");
             var city = cityGo.AddComponent<CityGridGenerator>();
             city.blocksX = 6; city.blocksZ = 6;
+            city.deckMaterial = MakeMat("Road", new Color(0.035f, 0.035f, 0.04f), 0.3f, 0.78f);
+            city.railMaterial = MakeMat("Concrete", new Color(0.14f, 0.14f, 0.16f), 0.1f, 0.35f);
+            city.waterMaterial = MakeMat("Water", new Color(0.02f, 0.03f, 0.06f), 0.7f, 0.97f);
+            city.groundMaterial = MakeMat("Ground", new Color(0.05f, 0.05f, 0.06f), 0.1f, 0.6f);
             city.roadMaterial = MakeMat("Road", new Color(0.035f, 0.035f, 0.04f), 0.3f, 0.78f);
             city.buildingMaterial = MakeWindowMaterial();
             city.sidewalkMaterial = MakeMat("Sidewalk", new Color(0.16f, 0.16f, 0.18f), 0f, 0.45f);
