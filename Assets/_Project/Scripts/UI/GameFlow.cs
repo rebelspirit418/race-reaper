@@ -52,10 +52,23 @@ namespace RaceReaper.UI
             if (_screen == Screen2.Playing) return;
             UiState.EnsureStyles();
             float w = UnityEngine.Screen.width, h = UnityEngine.Screen.height;
-            GUI.color = new Color(0f, 0f, 0f, _screen == Screen2.Title ? 1f : 0.7f);
+            float k = h / 1080f;
+            GUI.color = new Color(0f, 0f, 0f, _screen == Screen2.Title ? 0.55f : 0.72f);
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUILayout.BeginArea(new Rect(w / 2f - 220, h / 2f - 220, 440, 440));
+            // Left-hand menu column like 2000s racers: logo on top, list below, accent bar down the edge.
+            float x = w * 0.07f;
+            UiState.Fill(new Rect(x - 18 * k, h * 0.16f, 8 * k, h * 0.7f), UiState.Accent);
+            if (_screen == Screen2.Title)
+            {
+                UiState.Big.fontSize = Mathf.RoundToInt(110 * k);
+                UiState.Shadowed(new Rect(x, h * 0.14f, w * 0.8f, 130 * k), "RACE REAPER", UiState.Big, Color.white);
+                UiState.Small.fontSize = Mathf.RoundToInt(22 * k);
+                UiState.Shadowed(new Rect(x + 6 * k, h * 0.14f + 128 * k, w * 0.8f, 30 * k), "THE CITY NEVER SLEEPS.  NEITHER DO YOU.", UiState.Small, UiState.Accent);
+            }
+            UiState.Title.fontSize = Mathf.RoundToInt(34 * k);
+            UiState.Button.fontSize = Mathf.RoundToInt(22 * k);
+            GUILayout.BeginArea(new Rect(x, h * (_screen == Screen2.Title ? 0.42f : 0.2f), 520 * k, h * 0.6f));
             switch (_screen)
             {
                 case Screen2.Title: DrawTitle(); break;
@@ -68,8 +81,7 @@ namespace RaceReaper.UI
 
         void DrawTitle()
         {
-            GUILayout.Label("RACE REAPER", UiState.Title);
-            GUILayout.Space(20);
+            GUILayout.Space(10);
             bool hasSave = PlayerProfile.Data.reputation > 0 || PlayerProfile.Data.completedRaces.Count > 0;
             if (hasSave && GUILayout.Button("Continue", UiState.Button, GUILayout.Height(44))) Resume();
             if (GUILayout.Button(hasSave ? "New game (erases progress)" : "New game", UiState.Button, GUILayout.Height(44)))
