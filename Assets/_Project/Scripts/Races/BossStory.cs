@@ -7,7 +7,7 @@ namespace RaceReaper.Races
     /// <summary>Boss intro/outro captions loaded from StreamingAssets/Story/bosses.json (editable without code).</summary>
     public static class BossStory
     {
-        [Serializable] public class Entry { public string bossId; public string[] intro; public string[] outro; }
+        [Serializable] public class Entry { public string bossId; public string rank, epithet, bio, ride; public string[] intro; public string[] outro; }
         [Serializable] class File { public Entry[] bosses; }
 
         static File _data;

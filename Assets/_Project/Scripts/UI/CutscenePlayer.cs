@@ -25,6 +25,15 @@ namespace RaceReaper.UI
         public float drift = 2.5f;
 
         public bool Playing { get; private set; }
+
+        // Optional full-screen title card shown over the first shot (boss list card).
+        string _cardRank, _cardName, _cardEpithet, _cardBio, _cardRide;
+        float _cardStart = -99f;
+        public void SetTitleCard(string rank, string name, string epithet, string bio, string ride)
+        {
+            _cardRank = rank; _cardName = name; _cardEpithet = epithet; _cardBio = bio; _cardRide = ride;
+            _cardStart = -99f;
+        }
         string _caption = "";
         float _chars;
         bool _skip;
@@ -48,6 +57,7 @@ namespace RaceReaper.UI
             var st = ScreenTransition.Instance;
             if (st) st.CutsceneMode = true;
 
+            if (_cardName != null) _cardStart = Time.unscaledTime;
             foreach (var shot in shots)
             {
                 if (_skip) break;
@@ -69,6 +79,7 @@ namespace RaceReaper.UI
             Destroy(cam.gameObject);
             InputReader.Blocked = false;
             _caption = "";
+            _cardName = null;
             Playing = false;
             if (!PlayerProfile.Data.seenCutscenes.Contains(id)) PlayerProfile.Data.seenCutscenes.Add(id);
             PlayerProfile.Save();
@@ -84,11 +95,38 @@ namespace RaceReaper.UI
 
         void OnGUI()
         {
-            if (!Playing || string.IsNullOrEmpty(_caption)) return;
+            if (!Playing) return;
             UiState.EnsureStyles();
+            DrawCard();
+            if (string.IsNullOrEmpty(_caption)) return;
             string shown = _caption.Substring(0, Mathf.Min(_caption.Length, (int)_chars));
             var style = new GUIStyle(UiState.Title) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             GUI.Label(new Rect(Screen.width * 0.1f, Screen.height * 0.8f, Screen.width * 0.8f, 60), shown, style);
+        }
+
+        // Boss list card: rank, huge name, epithet, dossier line, ride strip. Slides in, holds ~3.4 s.
+        void DrawCard()
+        {
+            if (_cardName == null || _cardStart < 0f) return;
+            float age = Time.unscaledTime - _cardStart;
+            if (age > 3.6f) return;
+            float w = Screen.width, h = Screen.height, k = h / 1080f;
+            float inT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(age / 0.3f)), outT = Mathf.Clamp01((3.6f - age) / 0.4f);
+            float a = inT * outT;
+            float x = Mathf.Lerp(-400f * k, 0f, inT) + w * 0.06f;
+            UiState.Fill(new Rect(0, h * 0.22f, w, h * 0.5f), new Color(0f, 0f, 0f, 0.55f * a));
+            UiState.Fill(new Rect(x - 20 * k, h * 0.26f, 10 * k, h * 0.42f), new Color(1f, 0.12f, 0.18f, a));
+            var c = GUI.color; GUI.color = new Color(1, 1, 1, a);
+            UiState.Small.fontSize = Mathf.RoundToInt(30 * k);
+            UiState.Shadowed(new Rect(x, h * 0.26f, w, 40 * k), _cardRank, UiState.Small, new Color(1f, 0.25f, 0.3f));
+            UiState.Big.fontSize = Mathf.RoundToInt(170 * k);
+            UiState.Shadowed(new Rect(x - 6 * k, h * 0.29f, w, 200 * k), _cardName.ToUpperInvariant(), UiState.Big, Color.white);
+            UiState.Small.fontSize = Mathf.RoundToInt(34 * k);
+            UiState.Shadowed(new Rect(x, h * 0.29f + 190 * k, w, 44 * k), _cardEpithet, UiState.Small, UiState.Accent);
+            UiState.Small.fontSize = Mathf.RoundToInt(24 * k);
+            UiState.Shadowed(new Rect(x, h * 0.29f + 240 * k, w * 0.8f, 34 * k), _cardBio, UiState.Small, UiState.Ink);
+            UiState.Shadowed(new Rect(x, h * 0.29f + 280 * k, w * 0.8f, 34 * k), "RIDE  ·  " + (_cardRide ?? "").ToUpperInvariant(), UiState.Small, new Color(0.7f, 0.7f, 0.75f));
+            GUI.color = c;
         }
     }
 }

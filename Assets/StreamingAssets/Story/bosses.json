@@ -1,66 +1,86 @@
 {
-  "bosses": [
-    {
-      "bossId": "boss_wraith",
-      "intro": [
-        "Downtown. Three years since the harbor bridge.",
-        "Wraith was racing the night Kade died. He never talks about it.",
-        "Beat him, and maybe he will."
-      ],
-      "outro": [
-        "Wraith, engine ticking in the rain: \"It wasn't an accident, Reaper.\"",
-        "\"Kade's car came out of the docks wrong. Ask Vandal who signed for it.\""
-      ]
-    },
-    {
-      "bossId": "boss_vandal",
-      "intro": [
-        "The harbor belongs to Vandal. Every container, every car, every lie.",
-        "His crew moves steel for someone who never shows his face.",
-        "Docklands sprint. Past the bridge, through his yard."
-      ],
-      "outro": [
-        "Vandal spits on the asphalt: \"The brake lines were cut on an order. Not mine.\"",
-        "\"Mirage closed the bridge that night. She got paid in cash. Clean bills.\""
-      ]
-    },
-    {
-      "bossId": "boss_mirage",
-      "intro": [
-        "Mirage runs the elevated highway like she owns the sky.",
-        "Up the ramp, through the towers, over the river, into the tunnel.",
-        "Blink and you lose. Don't blink."
-      ],
-      "outro": [
-        "Mirage, quiet for once: \"I blocked the bridge. I didn't know what for.\"",
-        "\"Every camera on that bridge went dark at 2:14. That's Hex's signature.\""
-      ]
-    },
-    {
-      "bossId": "boss_hex",
-      "intro": [
-        "Uptown. Hex sees every street through ten thousand lenses.",
-        "Nyx knows her. Nyx won't say how.",
-        "She erased the footage. She'd never delete an original."
-      ],
-      "outro": [
-        "Hex slides a drive across the hood: \"I kept a copy. Insurance.\"",
-        "On the screen: a black interceptor, no plates, ramming Kade into the rail.",
-        "\"Sovereign drove it himself. He wanted to watch.\""
-      ]
-    },
-    {
-      "bossId": "boss_sovereign",
-      "intro": [
-        "Sovereign. Badge in one pocket, the city in the other.",
-        "The cops answer to him. So do the races. So did the bridge.",
-        "Southside to the harbor. Last race. No more names on the list."
-      ],
-      "outro": [
-        "Every billboard in Ashport flickers. Hex plays the footage on all of them.",
-        "Federal units close the harbor road. For once, the sirens aren't for you.",
-        "Nyx, on the east tower roof: \"He'd have liked how you drove tonight.\""
-      ]
-    }
-  ]
+ "bosses": [
+  {
+   "bossId": "boss_wraith",
+   "intro": [
+    "Downtown. Three years since the harbor bridge.",
+    "Wraith was racing the night Kade died. He never talks about it.",
+    "Beat him, and maybe he will."
+   ],
+   "outro": [
+    "Wraith, engine ticking in the rain: \"It wasn't an accident, Reaper.\"",
+    "\"Kade's car came out of the docks wrong. Ask Vandal who signed for it.\""
+   ],
+   "rank": "LIST #5",
+   "epithet": "THE GHOST OF DOWNTOWN",
+   "bio": "Never seen arriving. Always seen leaving.",
+   "ride": "Blue Hour \u00b7 downtown"
+  },
+  {
+   "bossId": "boss_vandal",
+   "intro": [
+    "The harbor belongs to Vandal. Every container, every car, every lie.",
+    "His crew moves steel for someone who never shows his face.",
+    "Docklands sprint. Past the bridge, through his yard."
+   ],
+   "outro": [
+    "Vandal spits on the asphalt: \"The brake lines were cut on an order. Not mine.\"",
+    "\"Mirage closed the bridge that night. She got paid in cash. Clean bills.\""
+   ],
+   "rank": "LIST #4",
+   "epithet": "KING OF THE HARBOR",
+   "bio": "Owns every container and every crane operator.",
+   "ride": "Longnote \u00b7 docklands"
+  },
+  {
+   "bossId": "boss_mirage",
+   "intro": [
+    "Mirage runs the elevated highway like she owns the sky.",
+    "Up the ramp, through the towers, over the river, into the tunnel.",
+    "Blink and you lose. Don't blink."
+   ],
+   "outro": [
+    "Mirage, quiet for once: \"I blocked the bridge. I didn't know what for.\"",
+    "\"Every camera on that bridge went dark at 2:14. That's Hex's signature.\""
+   ],
+   "rank": "LIST #3",
+   "epithet": "QUEEN OF THE HIGHWAY",
+   "bio": "Drives the elevated road like it has no rails.",
+   "ride": "Quickstep \u00b7 elevated highway"
+  },
+  {
+   "bossId": "boss_hex",
+   "intro": [
+    "Uptown. Hex sees every street through ten thousand lenses.",
+    "Nyx knows her. Nyx won't say how.",
+    "She erased the footage. She'd never delete an original."
+   ],
+   "outro": [
+    "Hex slides a drive across the hood: \"I kept a copy. Insurance.\"",
+    "On the screen: a black interceptor, no plates, ramming Kade into the rail.",
+    "\"Sovereign drove it himself. He wanted to watch.\""
+   ],
+   "rank": "LIST #2",
+   "epithet": "THE EYE OVER UPTOWN",
+   "bio": "Ten thousand cameras. One driver.",
+   "ride": "Blue Hour \u00b7 uptown"
+  },
+  {
+   "bossId": "boss_sovereign",
+   "intro": [
+    "Sovereign. Badge in one pocket, the city in the other.",
+    "The cops answer to him. So do the races. So did the bridge.",
+    "Southside to the harbor. Last race. No more names on the list."
+   ],
+   "outro": [
+    "Every billboard in Ashport flickers. Hex plays the footage on all of them.",
+    "Federal units close the harbor road. For once, the sirens aren't for you.",
+    "Nyx, on the east tower roof: \"He'd have liked how you drove tonight.\""
+   ],
+   "rank": "LIST #1",
+   "epithet": "THE BADGE AND THE CROWN",
+   "bio": "Runs the police. Runs the races. Ran Kade off the bridge.",
+   "ride": "Broadside interceptor \u00b7 citywide"
+  }
+ ]
 }

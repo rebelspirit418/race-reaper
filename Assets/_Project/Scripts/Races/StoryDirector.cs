@@ -1,4 +1,5 @@
 using System;
+using RaceReaper.Core;
 using RaceReaper.UI;
 using UnityEngine;
 
@@ -40,6 +41,10 @@ namespace RaceReaper.Races
                 new CutsceneShot { cameraPosition = car - playerCar.forward * 7f + Vector3.up * 2.2f, lookAt = car + playerCar.forward * 20f, duration = 3.2f, transitionIn = TransitionStyle.GlitchFade },
             };
             for (int i = 0; i < shots.Length; i++) shots[i].caption = i < story.intro.Length ? story.intro[i] : "";
+            shots[0].caption = "";   // the list card owns the first shot
+            shots[0].duration = 3.8f;
+            if (!PlayerProfile.Data.seenCutscenes.Contains("boss_intro_" + boss.bossId))
+                CutscenePlayer.Instance.SetTitleCard(story.rank, boss.displayName, story.epithet, story.bio, story.ride);
             CutscenePlayer.Instance.Play("boss_intro_" + boss.bossId, shots, true, then);
         }
 
