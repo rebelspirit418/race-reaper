@@ -8,7 +8,7 @@ Read `docs/DESIGN.md` for the full design.
 ## Rules
 - All code, comments, identifiers and in-repo text in English. No personal data anywhere in the repo.
 - Project code lives in `Assets/_Project/`. Store assets go to `Assets/ThirdParty/` and are never edited in place.
-- Namespace root: `RaceReaper.*`, folder = namespace segment (Core, Vehicle, Heat, Player, Combat, Weapons, Hacking, Phone, World, Audio, Customization, Economy, Races, UI).
+- Namespace root: `RaceReaper.*`, folder = namespace segment (Core, Vehicle, Heat, Player, Combat, Weapons, Hacking, Phone, World, Audio, Customization, Economy, Races, UI, Animation).
 - One MonoBehaviour / ScriptableObject per file, file name = class name (Unity requirement).
 - Input goes through `Core/InputReader` (Input System package, device polling, no input asset).
 - Systems communicate through `Core/GameEvents`; progress through `Core/PlayerProfile`.
@@ -18,20 +18,21 @@ Read `docs/DESIGN.md` for the full design.
 ## Scripts overview
 | Area | Scripts |
 |------|---------|
-| Core | GameEvents, PlayerProfile (JSON save), InputReader, GameRules, RespawnSystem (bust/KO -> safehouse, starter car) |
+| Core | GameEvents, PlayerProfile (JSON save), InputReader, GameRules, RespawnSystem (bust/KO -> safehouse, starter car), PerkSystem |
 | Vehicle | CarController (arcade WheelCollider physics, drift, nitro), ChaseCamera, TakedownDetector (civilian hit = heat), Wreckable, PerformanceTuning (7 categories x 3 levels), CarDamage |
-| Heat | HeatSystem (5 tiers up to federal task force and cleaners), PursuitManager, PursuitAI, HideSpot |
-| Player | OnFootController, OrbitCamera, VehicleSwitcher (enter/exit car) |
+| Heat | HeatSystem (5 tiers), PursuitManager (units, helicopter, roadblocks + spikes, foot police/agents), PursuitAI, HideSpot, SpikeStrip, FlatTires, PoliceHelicopter |
+| Player | OnFootController, OrbitCamera, VehicleSwitcher (enter/exit car), Wardrobe |
 | Combat | Health, ComboMeter (rewards), MeleeCombat (strings, grab, slow-mo finisher), EnemyBrawler (CharacterController, no NavMesh), StreetGangSpawner |
 | World | TimeOfDay (long sunsets), WeatherController (rain, wet roads), CityGridGenerator (grid, facades, neon, highway, river, bridge, tunnel), TrafficDriver + TrafficSpawner |
-| Economy | ShopCatalog, ShopSystem (buy anything, validates money/rep/boss tier) |
+| Economy | ShopCatalog, ShopSystem (buy anything, validates money/rep/boss tier), DefaultCatalog (built-in content) |
 | Audio | RadioSystem (plays user music from a `Radio` folder) |
-| Customization | CarDefinition, PartDefinition, CarCustomization (parts, paint finishes, underglow, tint), VinylSystem + VinylLibrary (layered decals) |
-| Weapons | WeaponDefinition, WeaponHandler (hitscan guns, raise heat) |
-| Hacking | Hackable, PhoneHack (scan + hack: ATMs, cameras, police cars, lights) |
+| Customization | CarDefinition, PartDefinition, CarCustomization (parts, paint finishes, underglow, tint), VinylSystem + VinylLibrary (layered decals), SavedLooks |
+| Weapons | WeaponDefinition, WeaponHandler (hitscan guns, raise heat), WeaponInventory (X cycles) |
+| Hacking | Hackable, PhoneHack (scan + hack: ATMs, cameras, police cars, traffic lights, barriers, steam pipes) |
 | Phone | MessengerSystem (Nyx conversations from StreamingAssets/Messages, affection, romance) |
-| Races | RaceManager, RaceCheckpoint, RivalAI, BossDefinition, BossProgression (5 bosses), RaceStarter (open-road start zone, vs 3) |
-| UI | DebugHud (temporary OnGUI), ScreenTransition (2000s flash/glitch/letterbox/static) |
+| Races | RaceManager, RaceCheckpoint, RivalAI, BossDefinition, BossProgression (5 bosses), RaceStarter (open-road start zone, vs 3, boss-locked), CareerManager (5 bosses, wins, prizes) |
+| UI | DebugHud (temporary OnGUI), ScreenTransition (2000s flash/glitch/letterbox/static), UiState, ProximityMenu, GarageMenu, ClothingStore, MapMarker, Minimap, GameFlow (title/pause/settings/perks), CutscenePlayer, IntroCutscene |
+| Animation | AnimEvents, ProceduralHumanoid (jointed body from primitives), ProceduralAnimator (locomotion + action poses) |
 
 ## Status
 Compiles and builds. Windows .exe is produced by GitHub Actions (`.github/workflows/build-windows.yml`, game-ci, Unity 6000.3.27f2).
