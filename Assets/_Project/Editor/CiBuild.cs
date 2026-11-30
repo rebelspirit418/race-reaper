@@ -74,6 +74,7 @@ namespace RaceReaper.EditorTools
                 MakeMat("NeonPurple", new Color(0.6f, 0.25f, 1f), 0f, 0.5f, new Color(0.6f, 0.25f, 1f) * 5f),
                 MakeMat("NeonRed", new Color(1f, 0.15f, 0.15f), 0f, 0.5f, new Color(1f, 0.15f, 0.15f) * 5f),
             };
+            AssignKenneyRoadProps(city);
             city.Generate();
 
             // Car
@@ -568,6 +569,28 @@ namespace RaceReaper.EditorTools
         }
 
         static readonly System.Collections.Generic.Dictionary<string, Material> MatCache = new System.Collections.Generic.Dictionary<string, Material>();
+
+        const string KenneyRoads = "Assets/ThirdParty/Kenney/CityKitRoads/";
+
+        /// <summary>Kenney City Kit Roads (CC0): lamps, traffic lights and sidewalk clutter. Skipped if the kit is missing.</summary>
+        static void AssignKenneyRoadProps(CityGridGenerator city)
+        {
+            GameObject Load(string n) => AssetDatabase.LoadAssetAtPath<GameObject>(KenneyRoads + n + ".fbx");
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(KenneyRoads + "Textures/colormap.png");
+            if (!tex) { Debug.LogWarning("Kenney City Kit Roads not found, using greybox props."); return; }
+            var m = MakeMat("KenneyRoadsProps", Color.white, 0.2f, 0.35f);
+            m.SetTexture("_BaseMap", tex);
+            m.mainTexture = tex;
+            EditorUtility.SetDirty(m);
+            city.propMaterial = m;
+            city.streetLampPrefab = Load("light-square");
+            city.trafficLightPrefab = Load("traffic-light");
+            city.clutterPrefabs = new[]
+            {
+                Load("dumpster"), Load("dumpster"), Load("construction-cone"), Load("construction-barrier"),
+                Load("road-sign-stop"), Load("road-sign-warning"), Load("electricity-pole"),
+            }.Where(p => p).ToArray();
+        }
 
         static Material MakeMat(string name, Color color, float metallic, float smoothness, Color? emission = null)
         {

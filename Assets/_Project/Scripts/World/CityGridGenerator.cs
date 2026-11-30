@@ -45,6 +45,15 @@ namespace RaceReaper.World
         public Material waterMaterial;
         public Material groundMaterial;
 
+        [Header("Street props (Kenney City Kit Roads, CC0) - optional")]
+        public GameObject streetLampPrefab;      // replaces the cube lamp poles when set
+        public GameObject trafficLightPrefab;    // one per intersection corner
+        public GameObject[] clutterPrefabs;      // dumpsters, cones, barriers, signs along sidewalks
+        public Material propMaterial;            // URP material using the kit colormap
+        public float propScale = 12f;            // kit tile = 1 unit = one road width
+        public float clutterScale = 7f;
+        public int clutterPerBlock = 2;
+
         static readonly int BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
 
         /// <summary>Window textures are tiled per building at runtime so every tower gets real-size floors.</summary>
@@ -104,6 +113,7 @@ namespace RaceReaper.World
                 }
 
             if (addStreetLights) BuildStreetLights(cell, width, depth);
+            BuildStreetProps(cell);
             BuildMarkings(cell, width, depth);
             if (buildOutskirts) BuildOutskirts(cell, width, depth);
         }
@@ -149,18 +159,27 @@ namespace RaceReaper.World
                 for (float x = 0; x < width; x += streetLightSpacing)
                 {
                     if (x % cell < roadWidth + 1f) continue;
-                    AddLight(root, new Vector3(x, 7f, z * cell + roadWidth + 1f));
+                    AddLight(root, new Vector3(x, 7f, z * cell + roadWidth + 1f), 0f);
                 }
             for (int x = 0; x < blocksX; x++)
                 for (float z = 0; z < depth; z += streetLightSpacing)
                 {
                     if (z % cell < roadWidth + 1f) continue;
-                    AddLight(root, new Vector3(x * cell + roadWidth + 1f, 7f, z));
+                    AddLight(root, new Vector3(x * cell + roadWidth + 1f, 7f, z), 90f);
                 }
         }
 
-        void AddLight(Transform root, Vector3 pos)
+        void AddLight(Transform root, Vector3 pos, float yaw)
         {
+            if (streetLampPrefab)
+            {
+                // The kit lamp arm reaches ~0.2 tiles over the road; the light sits under its head.
+                var lamp = SpawnProp(streetLampPrefab, root, new Vector3(pos.x, 0f, pos.z), yaw, propScale);
+                lamp.name = "Lamp Pole";
+                pos = new Vector3(pos.x, 0.55f * propScale, pos.z) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, -0.18f * propScale);
+                AddLampLight(root, pos);
+                return;
+            }
             var pole = GameObject.CreatePrimitive(PrimitiveType.Cube);
             pole.name = "Lamp Pole";
             pole.transform.SetParent(root, false);
@@ -175,6 +194,11 @@ namespace RaceReaper.World
             head.transform.localPosition = pos + Vector3.up * 0.1f;
             head.transform.localScale = new Vector3(0.6f, 0.15f, 0.6f);
             if (lampHeadMaterial) head.GetComponent<Renderer>().sharedMaterial = lampHeadMaterial;
+            AddLampLight(root, pos);
+        }
+
+        void AddLampLight(Transform root, Vector3 pos)
+        {
             var go = new GameObject("Lamp");
             go.transform.SetParent(root, false);
             go.transform.localPosition = pos;
@@ -411,6 +435,60 @@ namespace RaceReaper.World
             m.transform.localScale = size;
             m.GetComponent<Renderer>().sharedMaterial = markingMaterial;
             m.isStatic = true;
+        }
+
+        // ---------- Street props: traffic lights at intersections, clutter on sidewalks ----------
+
+        void BuildStreetProps(float cell)
+        {
+            if (!trafficLightPrefab && (clutterPrefabs == null || clutterPrefabs.Length == 0)) return;
+            var root = new GameObject("Street Props").transform;
+            root.SetParent(transform, false);
+            float off = roadWidth / 2f + 1.2f;
+            if (trafficLightPrefab)
+                for (int x = 1; x < blocksX; x++)
+                    for (int z = 1; z < blocksZ; z++)
+                    {
+                        Vector3 n = new Vector3(x * cell + roadWidth / 2f, 0f, z * cell + roadWidth / 2f);
+                        // Two diagonal corners per intersection keep it readable without clutter.
+                        SpawnProp(trafficLightPrefab, root, n + new Vector3(off, 0f, off), 180f, propScale);
+                        SpawnProp(trafficLightPrefab, root, n + new Vector3(-off, 0f, -off), 0f, propScale);
+                    }
+            if (clutterPrefabs == null || clutterPrefabs.Length == 0) return;
+            for (int x = 0; x < blocksX; x++)
+                for (int z = 0; z < blocksZ; z++)
+                    for (int i = 0; i < clutterPerBlock; i++)
+                    {
+                        // Along the inner edge of the sidewalk, away from corners.
+                        float t = Random.Range(0.15f, 0.85f) * blockSize;
+                        float edge = roadWidth + 2.2f;
+                        Vector3 p = Random.value < 0.5f
+                            ? new Vector3(x * cell + roadWidth + t, 0f, z * cell + edge)
+                            : new Vector3(x * cell + edge, 0f, z * cell + roadWidth + t);
+                        var prefab = clutterPrefabs[Random.Range(0, clutterPrefabs.Length)];
+                        if (prefab) SpawnProp(prefab, root, p, 90f * Random.Range(0, 4), clutterScale);
+                    }
+        }
+
+        GameObject SpawnProp(GameObject prefab, Transform parent, Vector3 localPos, float yaw, float scale)
+        {
+            var go = Instantiate(prefab, parent);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * go.transform.localRotation;
+            go.transform.localScale = go.transform.localScale * scale;
+            go.isStatic = true;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (propMaterial)
+                {
+                    var mats = r.sharedMaterials;
+                    for (int k = 0; k < mats.Length; k++) mats[k] = propMaterial;
+                    r.sharedMaterials = mats;
+                }
+                if (!r.GetComponent<Collider>() && r.GetComponent<MeshFilter>())
+                    r.gameObject.AddComponent<MeshCollider>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh;
+            }
+            return go;
         }
 
         static void DestroyImmediateSafe(Object o)
