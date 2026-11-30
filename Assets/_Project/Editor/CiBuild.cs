@@ -149,18 +149,34 @@ namespace RaceReaper.EditorTools
             rb.angularDamping = 0.5f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
 
+            var paintMat = MakeMat(isPlayer ? "CarPaint" : name.Replace(" ", "") + "Paint", paint ?? new Color(0.35f, 0.05f, 0.45f), 0.85f, 0.92f);
+            var glassMat = MakeMat("CarGlass", new Color(0.02f, 0.025f, 0.035f), 0.9f, 0.97f);
+            var trimMat = MakeMat("CarTrim", new Color(0.015f, 0.015f, 0.018f), 0.2f, 0.5f);
+
+            // Collider body (lower slab) + sculpted panels: a low 2000s tuner coupe silhouette.
             var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
             body.name = "Body";
             body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0, 0.55f, 0);
-            body.transform.localScale = new Vector3(1.85f, 0.55f, 4.4f);
-            body.GetComponent<Renderer>().sharedMaterial = MakeMat(isPlayer ? "CarPaint" : name.Replace(" ", "") + "Paint", paint ?? new Color(0.35f, 0.05f, 0.45f), 0.8f, 0.9f);
-            var cabin = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cabin.name = "Cabin";
-            cabin.transform.SetParent(root.transform, false);
-            cabin.transform.localPosition = new Vector3(0, 1.0f, -0.3f);
-            cabin.transform.localScale = new Vector3(1.6f, 0.45f, 2.0f);
-            UnityEngine.Object.DestroyImmediate(cabin.GetComponent<Collider>());
+            body.transform.localPosition = new Vector3(0, 0.5f, 0);
+            body.transform.localScale = new Vector3(1.86f, 0.42f, 4.4f);
+            body.GetComponent<Renderer>().sharedMaterial = paintMat;
+            Part(root.transform, "Hood", new Vector3(0, 0.74f, 1.35f), new Vector3(1.78f, 0.12f, 1.7f), new Vector3(-4f, 0, 0), paintMat);
+            Part(root.transform, "Trunk", new Vector3(0, 0.76f, -1.75f), new Vector3(1.78f, 0.12f, 0.9f), new Vector3(3f, 0, 0), paintMat);
+            Part(root.transform, "Windshield", new Vector3(0, 0.98f, 0.38f), new Vector3(1.55f, 0.06f, 0.95f), new Vector3(-28f, 0, 0), glassMat);
+            Part(root.transform, "Roof", new Vector3(0, 1.17f, -0.38f), new Vector3(1.5f, 0.07f, 0.9f), Vector3.zero, paintMat);
+            Part(root.transform, "Rear Window", new Vector3(0, 0.99f, -1.05f), new Vector3(1.5f, 0.06f, 0.75f), new Vector3(30f, 0, 0), glassMat);
+            Part(root.transform, "Side Glass L", new Vector3(-0.76f, 0.98f, -0.32f), new Vector3(0.04f, 0.3f, 1.5f), Vector3.zero, glassMat);
+            Part(root.transform, "Side Glass R", new Vector3(0.76f, 0.98f, -0.32f), new Vector3(0.04f, 0.3f, 1.5f), Vector3.zero, glassMat);
+            Part(root.transform, "Skirt L", new Vector3(-0.95f, 0.32f, 0), new Vector3(0.08f, 0.16f, 3.2f), Vector3.zero, trimMat);
+            Part(root.transform, "Skirt R", new Vector3(0.95f, 0.32f, 0), new Vector3(0.08f, 0.16f, 3.2f), Vector3.zero, trimMat);
+            Part(root.transform, "Front Splitter", new Vector3(0, 0.3f, 2.2f), new Vector3(1.9f, 0.05f, 0.25f), Vector3.zero, trimMat);
+            Part(root.transform, "Grille", new Vector3(0, 0.5f, 2.205f), new Vector3(1.1f, 0.16f, 0.02f), Vector3.zero, trimMat);
+            Part(root.transform, "Diffuser", new Vector3(0, 0.33f, -2.2f), new Vector3(1.6f, 0.1f, 0.2f), Vector3.zero, trimMat);
+            Part(root.transform, "Spoiler Strut L", new Vector3(-0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
+            Part(root.transform, "Spoiler Strut R", new Vector3(0.6f, 0.92f, -2.0f), new Vector3(0.06f, 0.22f, 0.12f), Vector3.zero, trimMat);
+            Part(root.transform, "Spoiler Wing", new Vector3(0, 1.05f, -2.05f), new Vector3(1.75f, 0.04f, 0.32f), new Vector3(-6f, 0, 0), paintMat);
+            Part(root.transform, "Mirror L", new Vector3(-0.98f, 0.92f, 0.25f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
+            Part(root.transform, "Mirror R", new Vector3(0.98f, 0.92f, 0.25f), new Vector3(0.14f, 0.08f, 0.12f), Vector3.zero, paintMat);
 
             var com = new GameObject("CenterOfMass").transform;
             com.SetParent(root.transform, false);
@@ -197,6 +213,13 @@ namespace RaceReaper.EditorTools
                 pivot.localPosition = p[i];
                 vis.transform.SetParent(pivot, true);
                 vis.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                var rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                rim.name = "Rim";
+                UnityEngine.Object.DestroyImmediate(rim.GetComponent<Collider>());
+                rim.transform.SetParent(pivot, false);
+                rim.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                rim.transform.localScale = new Vector3(0.5f, 0.125f, 0.5f);
+                rim.GetComponent<Renderer>().sharedMaterial = MakeMat("Rim", new Color(0.75f, 0.75f, 0.8f), 1f, 0.85f);
 
                 c.wheels[i] = new Wheel { collider = wc, visual = pivot, steer = i < 2, drive = i >= 2, handbrake = i >= 2 };
             }
@@ -283,6 +306,18 @@ namespace RaceReaper.EditorTools
                 ug.transform.localPosition = new Vector3(0, 0.15f, 0);
                 ug.type = LightType.Point; ug.range = 5f; ug.intensity = 4f; ug.color = new Color(0.6f, 0.2f, 1f);
             }
+        }
+
+        static void Part(Transform parent, string name, Vector3 pos, Vector3 size, Vector3 euler, Material mat)
+        {
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            b.name = name;
+            UnityEngine.Object.DestroyImmediate(b.GetComponent<Collider>());
+            b.transform.SetParent(parent, false);
+            b.transform.localPosition = pos;
+            b.transform.localRotation = Quaternion.Euler(euler);
+            b.transform.localScale = size;
+            b.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         static void Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
