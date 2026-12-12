@@ -38,7 +38,12 @@ jobs:
           godot --version
 
       - name: Import assets
-        run: godot --headless --import --path . || godot --headless --editor --quit --path .
+        run: |
+          mkdir -p build
+          (godot --headless --import --path . || godot --headless --editor --quit --path .) 2>&1 | tee build/import.log
+          if grep -q "Parse Error\|Compile Error" build/import.log; then
+            echo "::error::GDScript errors - the game would not run"; grep -A1 "Parse Error\|Compile Error" build/import.log | head -40; exit 1
+          fi
 
       - name: Export RaceReaper.exe
         run: |
@@ -60,5 +65,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: export-log
-          path: build/export.log
+          path: build/*.log
           retention-days: 7

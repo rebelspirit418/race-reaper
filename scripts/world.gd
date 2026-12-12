@@ -621,7 +621,7 @@ func _append_gmc_dashed_line(
 	if length <= 0.01:
 		return
 	var period := GMC_MARKING_DASH_LENGTH + GMC_MARKING_DASH_GAP
-	var dash_start := floor(phase / period) * period
+	var dash_start: float = floor(phase / period) * period
 	while dash_start < phase + length:
 		var local_start := maxf(0.0, dash_start - phase)
 		var local_end := minf(length, dash_start + GMC_MARKING_DASH_LENGTH - phase)
@@ -651,7 +651,7 @@ func _append_gmc_intersection_markings(
 		if int(endpoint_counts.get(endpoint, 0)) < 3:
 			continue
 		var away := direction if endpoint == a else -direction
-		var center := endpoint + away * minf(width * 0.5 + 0.4, length * 0.3)
+		var center: Vector2 = endpoint + away * minf(width * 0.5 + 0.4, length * 0.3)
 		var across := away.orthogonal()
 		var spans: Array[Vector2] = []
 		if median_width > 0.0:
@@ -666,9 +666,9 @@ func _append_gmc_intersection_markings(
 			spans.append(Vector2(-width * 0.5, width * 0.5))
 		for span in spans:
 			for stripe_index in range(5):
-				var stripe_center := center + away * (float(stripe_index) - 2.0) * 0.27
-				var stripe_start := stripe_center + across * span.x
-				var stripe_end := stripe_center + across * span.y
+				var stripe_center: Vector2 = center + away * (float(stripe_index) - 2.0) * 0.27
+				var stripe_start: Vector2 = stripe_center + across * span.x
+				var stripe_end: Vector2 = stripe_center + across * span.y
 				_append_gmc_ribbon(
 					st, stripe_start, stripe_end, 0.13,
 					road_lift + 0.02)
@@ -753,7 +753,7 @@ func _append_gmc_guardrail(
 			var top0 := bottom0 + Vector3(0, 0.12, 0)
 			var top1 := bottom1 + Vector3(0, 0.12, 0)
 			for point in [bottom0, bottom1, top1, bottom0, top1, top0]:
-				st.set_normal(side)
+				st.set_normal(Vector3(side.x, 0.0, side.y))
 				st.add_vertex(point)
 		if i % 2 == 0:
 			var post_center := (p0 + p1) * 0.5
@@ -767,7 +767,7 @@ func _append_gmc_guardrail(
 				post_bottom, post_top + Vector3(normal.x * 0.09, 0, normal.y * 0.09),
 				post_bottom + Vector3(normal.x * 0.09, 0, normal.y * 0.09),
 			]:
-				st.set_normal(side)
+				st.set_normal(Vector3(side.x, 0.0, side.y))
 				st.add_vertex(point)
 
 
