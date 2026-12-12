@@ -1,134 +1,64 @@
-# Cloud Windows build via game-ci (Unity 6.3 LTS)
+# Cloud Windows build (Godot 4.7). Produces ONE file: RaceReaper.exe (game data embedded)
+# and publishes it to the "latest" release for a direct download.
 name: Build Windows
 
 on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths:
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
-      - '.github/workflows/**'
 
 concurrency:
   group: build-windows
   cancel-in-progress: true
 
+env:
+  GODOT_VERSION: 4.7.2
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: false
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: false
-
       - uses: actions/checkout@v4
-        with:
-          lfs: true
 
-      - name: Block new primitive-drawn geometry
-        run: |
-          # Visible geometry must come from real models, not cubes/spheres.
-          # The old prototype still has BASELINE uses; the number may only go down.
-          BASELINE=37
-          COUNT=$(grep -rn "CreatePrimitive" Assets/_Project --include=*.cs | wc -l)
-          echo "CreatePrimitive uses: $COUNT (baseline $BASELINE)"
-          if [ "$COUNT" -gt "$BASELINE" ]; then
-            echo "::error::New CreatePrimitive geometry added. Use a model from Assets/ThirdParty instead."
-            exit 1
-          fi
-
-      - uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-Win64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-Win64-
-
-      - name: Build with Unity
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: StandaloneWindows64
-          buildName: RaceReaper
-          buildMethod: RaceReaper.EditorTools.CiBuild.BuildWindows
-
-      - name: Upload game
-        uses: actions/upload-artifact@v4
-        with:
-          name: RaceReaper-Windows
-          path: build/StandaloneWindows64
-          retention-days: 14
-
-      # One-file download: a self-extracting RaceReaper.exe (7-Zip SFX installer module).
-      # The module unpacks to a temp folder and starts run.exe, so the Unity player
-      # is renamed run.exe / run_Data (Unity needs the exe and _Data names to match).
-      - name: Pack single exe
+      - name: Install Godot and export templates
         run: |
           set -e
-          sudo rm -rf /tmp/pack && mkdir -p /tmp/pack
-          sudo cp -r build/StandaloneWindows64/. /tmp/pack/
-          sudo chown -R "$(id -u):$(id -g)" /tmp/pack
-          cd /tmp/pack
-          mv RaceReaper.exe run.exe
-          mv RaceReaper_Data run_Data
-          rm -rf *_BurstDebugInformation_DoNotShip
-          curl -sSL -o /tmp/lzma.7z https://www.7-zip.org/a/lzma2409.7z
-          7z e -y -o/tmp/sfx /tmp/lzma.7z bin/7zS2.sfx > /dev/null
-          7z a -t7z -m0=LZMA2 -mx=3 -ms=64m /tmp/game.7z ./* > /dev/null
-          cat /tmp/sfx/7zS2.sfx /tmp/game.7z > /tmp/RaceReaper.exe
-          ls -lh /tmp/RaceReaper.exe
+          V=${GODOT_VERSION}
+          BASE=https://github.com/godotengine/godot-builds/releases/download/${V}-stable
+          curl -sSL -o /tmp/godot.zip  "$BASE/Godot_v${V}-stable_linux.x86_64.zip"
+          curl -sSL -o /tmp/tpl.tpz    "$BASE/Godot_v${V}-stable_export_templates.tpz"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo mv /tmp/godot/Godot_v${V}-stable_linux.x86_64 /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${V}.stable
+          unzip -q /tmp/tpl.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${V}.stable/
+          godot --version
+
+      - name: Import assets
+        run: godot --headless --import --path . || godot --headless --editor --quit --path .
+
+      - name: Export RaceReaper.exe
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" build/RaceReaper.exe 2>&1 | tee build/export.log
+          ls -lh build
+          test -s build/RaceReaper.exe
 
       - name: Publish exe to the "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view latest -R ${{ github.repository }} > /dev/null 2>&1 || \
-            gh release create latest -R ${{ github.repository }} --title "Latest build" --notes "Newest Windows build. Download RaceReaper.exe and run it."
-          gh release upload latest /tmp/RaceReaper.exe -R ${{ github.repository }} --clobber
+          gh release view latest > /dev/null 2>&1 || \
+            gh release create latest --title "Latest build" --notes "Newest Windows build. Download RaceReaper.exe and run it."
+          gh release upload latest build/RaceReaper.exe --clobber
 
-  report:
-    needs: build
-    if: failure()
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Publish build errors
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          JOB=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs --jq '.jobs[] | select(.name=="build") | .id')
-          echo "build job id: $JOB"
-          for i in 1 2 3 4 5 6; do
-            curl -sSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/${{ github.repository }}/actions/jobs/$JOB/logs" -o /tmp/build.log || true
-            SIZE=$(stat -c %s /tmp/build.log 2>/dev/null || echo 0)
-            echo "log size: $SIZE"
-            [ "$SIZE" -gt 1000 ] && break
-            sleep 15
-          done
-          grep -nE "error CS[0-9]+|[Ee]rror:|Exception|Compilation failed|Scripts have compiler errors|BuildFailedException" /tmp/build.log | head -200 > /tmp/errors.txt || true
-          head -15 /tmp/errors.txt | while IFS= read -r l; do echo "::error::${l:0:900}"; done
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan ci-logs
-          git rm -rfq .
-          tail -c 3000000 /tmp/build.log > build.log
-          cp /tmp/errors.txt errors.txt
-          git add build.log errors.txt
-          git commit -qm "Build log for run ${{ github.run_id }}"
-          git push -f origin ci-logs
+      - name: Keep export log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: export-log
+          path: build/export.log
+          retention-days: 7
