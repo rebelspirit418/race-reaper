@@ -1,0 +1,9 @@
+493:2026-12-12T21:06:59.5833927Z [36;1m  echo "::error::New CreatePrimitive geometry added. Use a model from Assets/ThirdParty instead."[0m
+1313:2026-12-12T21:08:41.7365038Z Start importing Packages/com.unity.ai.navigation/ValidationExceptions.json using Guid(203bedb65db239c4aa5d9cf073cd3b73) (TextScriptImporter) -> (artifact id: 'b0adf71f88467c8339d665a36ccdf3e8') in 0.001349622 seconds
+1617:2026-12-12T21:08:48.4512587Z [Licensing::Module] Error: Access token is unavailable; failed to update
+3088:2026-12-12T21:10:04.3856115Z Assets/ThirdParty/RVP/Scripts/Input/MobileInput.cs(30,111): error CS0619: 'ScreenOrientation.Landscape' is obsolete: 'Use LandscapeLeft instead (UnityUpgradable) -> LandscapeLeft'
+3089:2026-12-12T21:10:04.3859130Z Assets/ThirdParty/RVP/Scripts/Input/MobileInput.cs(31,109): error CS0619: 'ScreenOrientation.Landscape' is obsolete: 'Use LandscapeLeft instead (UnityUpgradable) -> LandscapeLeft'
+3119:2026-12-12T21:10:04.4256579Z Assets/ThirdParty/RVP/Scripts/Input/MobileInput.cs(30,111): error CS0619: 'ScreenOrientation.Landscape' is obsolete: 'Use LandscapeLeft instead (UnityUpgradable) -> LandscapeLeft'
+3120:2026-12-12T21:10:04.4259195Z Assets/ThirdParty/RVP/Scripts/Input/MobileInput.cs(31,109): error CS0619: 'ScreenOrientation.Landscape' is obsolete: 'Use LandscapeLeft instead (UnityUpgradable) -> LandscapeLeft'
+3134:2026-12-12T21:10:04.5570164Z Scripts have compiler errors.
+3137:2026-12-12T21:10:04.5573064Z Scripts have compiler errors.
