@@ -18,3 +18,8 @@ GitHub Actions (`.github/workflows/build-windows.yml`) imports the project with 
 ONE file `RaceReaper.exe` (pck embedded) and uploads it to the `latest` release:
 https://github.com/rebelspirit418/race-reaper/releases/latest/download/RaceReaper.exe
 The user does not run Godot locally.
+
+## User feedback 2026-12-13 (binding, next steps)
+- The inherited open-theft-auto content is someone else's game: random people, a hospital, foreign map data, and no drivable cars to speak of. Only the rain/night was changed. This must become a real street-racing game: own races (vs 3 rivals, bosses), cars available to the player, garage/tuning.
+- Same world rules as Dark City Online: realistic terrain relief (no flat plane), kerbs, sidewalks, realistic buildings, shop signs; the map is 4 small towns with tall towers only in each centre, low-rise elsewhere; rivers and bridges.
+- Planned approach: build ONE shared city/terrain generator used by both games and replace the inherited open-theft-auto world and its foreign data with it.
