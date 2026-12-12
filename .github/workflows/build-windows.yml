@@ -19,6 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -68,6 +70,33 @@ jobs:
           name: RaceReaper-Windows
           path: build/StandaloneWindows64
           retention-days: 14
+
+      # One-file download: a self-extracting RaceReaper.exe (7-Zip SFX installer module).
+      # The module unpacks to a temp folder and starts run.exe, so the Unity player
+      # is renamed run.exe / run_Data (Unity needs the exe and _Data names to match).
+      - name: Pack single exe
+        run: |
+          set -e
+          sudo rm -rf /tmp/pack && mkdir -p /tmp/pack
+          sudo cp -r build/StandaloneWindows64/. /tmp/pack/
+          sudo chown -R "$(id -u):$(id -g)" /tmp/pack
+          cd /tmp/pack
+          mv RaceReaper.exe run.exe
+          mv RaceReaper_Data run_Data
+          rm -rf *_BurstDebugInformation_DoNotShip
+          curl -sSL -o /tmp/lzma.7z https://www.7-zip.org/a/lzma2409.7z
+          7z e -y -o/tmp/sfx /tmp/lzma.7z bin/7zS2.sfx > /dev/null
+          7z a -t7z -m0=LZMA2 -mx=3 -ms=64m /tmp/game.7z ./* > /dev/null
+          cat /tmp/sfx/7zS2.sfx /tmp/game.7z > /tmp/RaceReaper.exe
+          ls -lh /tmp/RaceReaper.exe
+
+      - name: Publish exe to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest -R ${{ github.repository }} > /dev/null 2>&1 || \
+            gh release create latest -R ${{ github.repository }} --title "Latest build" --notes "Newest Windows build. Download RaceReaper.exe and run it."
+          gh release upload latest /tmp/RaceReaper.exe -R ${{ github.repository }} --clobber
 
   report:
     needs: build
