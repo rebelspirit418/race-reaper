@@ -204,8 +204,15 @@ func _build() -> void:
 
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0, 0, 0, 0.55)
+	backdrop.color = Color(0, 0, 0, 0.2)
 	_root.add_child(backdrop)
+	# Same worn 2000s street look as the title menu.
+	_root.add_child(GraffitiStyle.grunge_overlay())
+	_root.add_child(GraffitiStyle.tag_layer(GraffitiStyle.TAG_WORDS, GraffitiStyle.TAG_COLORS, 77))
+	var theme := Theme.new()
+	theme.default_font = GraffitiStyle.font(GraffitiStyle.MENU_FONT)
+	theme.default_font_size = 22
+	_root.theme = theme
 
 	_pause_view = _build_pause_root()
 	_root.add_child(_pause_view)

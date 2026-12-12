@@ -1593,6 +1593,9 @@ func generate() -> void:
 	# Paved footpath from the road pack (CC0), tiled in _add_road_strip.
 	_sidewalk_mat = Build.mat(Build.hex(0xffffff), 0.9)
 	_sidewalk_mat.albedo_texture = load("res://assets/textures/footpath.png")
+	# Always wet: night rain is the game's default weather.
+	NightMood.wet_material(_road_mat, 0.55)
+	NightMood.wet_material(_sidewalk_mat, 0.7)
 	# Cool reflective glass by day, warm occupied windows after dark.
 	window_mat = Build.emissive(Build.hex(0x34474d), Build.hex(0xffe3a3), 0.0)
 	window_mat.roughness = 0.2

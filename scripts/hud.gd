@@ -428,16 +428,15 @@ func _build_boot() -> void:
 	_boot.add_child(bg)
 	var shade := ColorRect.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.015, 0.022, 0.035, 0.58)
+	shade.color = Color(0.015, 0.022, 0.035, 0.25)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boot.add_child(shade)
+	# Mid-2000s street look: worn, desaturated, grainy, with spray tags on the walls.
+	_boot.add_child(GraffitiStyle.grunge_overlay())
+	_boot.add_child(GraffitiStyle.tag_layer())
 
-	var menu_font := SystemFont.new()
-	menu_font.font_names = PackedStringArray(["Segoe UI Light", "Segoe UI", "Arial"])
-	_menu_font = menu_font
-	var graffiti_font := SystemFont.new()
-	graffiti_font.font_names = PackedStringArray(["Impact", "Arial Black", "Segoe UI Black"])
-	_graffiti_font = graffiti_font
+	_menu_font = GraffitiStyle.font(GraffitiStyle.MENU_FONT)
+	_graffiti_font = GraffitiStyle.font(GraffitiStyle.TITLE_FONT)
 
 	_boot_menu = Control.new()
 	_boot_menu.name = "BootMenuView"
@@ -451,9 +450,9 @@ func _build_boot() -> void:
 	vb.add_theme_constant_override("separation", 18)
 	center.add_child(vb)
 
-	var title := _graffiti_title()
+	var title := GraffitiStyle.title("RACE REAPER", 120)
 	vb.add_child(title)
-	var tag := _boot_label("OPEN THEFT AUTO  ·  GMC OPEN WORLD", 18, GOLD)
+	var tag := _boot_label("NIGHT  ·  RAIN  ·  NO RULES", 22, Color("ffd23f"))
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(tag)
 
@@ -484,15 +483,13 @@ func _build_boot() -> void:
 	var exit_btn := _boot_button("EXIT")
 	menu_buttons.add_child(exit_btn)
 	var exit_confirmation := ConfirmationDialog.new()
-	exit_confirmation.title = "Exit Open Theft Auto?"
+	exit_confirmation.title = "Quit Race Reaper?"
 	exit_confirmation.dialog_text = "Are you sure you want to quit?"
 	exit_confirmation.confirmed.connect(func() -> void: get_tree().quit())
 	_boot.add_child(exit_confirmation)
 	exit_btn.pressed.connect(func() -> void: exit_confirmation.popup_centered())
 
-	var menu_panel := _panel(menu_buttons)
-	menu_panel.custom_minimum_size.x = 430
-	vb.add_child(menu_panel)
+	vb.add_child(menu_buttons)
 	var controls_hint := _boot_label(
 		"WASD / mouse  ·  E interact  ·  ESC pause\n"
 		+ "Controller: left stick move  ·  A / ✕ confirm  ·  B / ○ back",
@@ -549,11 +546,9 @@ func _boot_label(text: String, size: int, color: Color) -> Label:
 
 
 func _boot_button(text: String) -> Button:
-	var button := _accent_button(text)
+	var button := GraffitiStyle.button(text)
 	button.name = text.to_pascal_case() + "Button"
-	button.custom_minimum_size = Vector2(360, 52)
-	button.add_theme_font_override("font", _menu_font)
-	button.add_theme_font_size_override("font_size", 18)
+	button.pressed.connect(func() -> void: GraffitiStyle.flash(self))
 	return button
 
 

@@ -463,6 +463,12 @@ func _setup_environment() -> void:
 	moon.light_energy = 0.0
 	moon.light_color = Color(0.62, 0.70, 0.98)
 	add_child(moon)
+	# Race Reaper look: always night, rain, wet glossy streets, heavy glow.
+	NightMood.apply_environment(env)
+	NightMood.apply_sky(sky_mat)
+	var rain := RainFx.new()
+	rain.name = "Rain"
+	add_child(rain)
 
 
 # =====================================================================
@@ -1095,6 +1101,7 @@ func _start_race(laps: int, bet: int) -> void:
 	var pole: Vector3 = t.grid_slot(0)
 	in_car.pos = Vector3(pole.x, 0.0, pole.z)
 	in_car.speed = 0.0
+	in_car.erase("vel")          # CarPhysics re-seeds velocity from speed and yaw
 	in_car.yaw = t.grid_yaw()
 	in_car.node.position = in_car.pos
 	in_car.node.rotation.y = in_car.yaw
@@ -1906,6 +1913,8 @@ func _update_car(v: Dictionary, dt: float) -> void:
 	# Held on the grid until the lights go out.
 	if RaceManager.state == "countdown":
 		v.speed = 0.0
+		v.vel = Vector2.ZERO
+		v.yaw_rate = 0.0
 		car_drifting = false
 		v.node.position = v.pos
 		v.node.rotation.y = v.yaw
@@ -1914,14 +1923,10 @@ func _update_car(v: Dictionary, dt: float) -> void:
 	var turn := -_move_x()
 	var boost := 1.7 if _sprint_held() else 1.0
 	var handbrake := _handbrake_held()
-	car_drifting = handbrake and absf(v.speed) > 12.0 and turn != 0.0
-
-	# Accel scales with the car's top speed so it can actually fight drag up to
-	# max_speed — a fixed force used to stall every car out near 210 km/h.
-	v.speed += accel * v.max_speed * 0.6 * boost * dt
-	v.speed *= 1.0 - dt * (4.0 if handbrake else 0.6)
-	var max_s: float = v.max_speed * boost
-	v.speed = clamp(v.speed, -max_s / 2.0, max_s)
+	# Real tyre/engine dynamics (scripts/vehicle/car_physics.gd): grip, load
+	# transfer and power oversteer decide when the car slides.
+	CarPhysics.step(v, accel, turn, handbrake, boost, dt)
+	car_drifting = float(v.slip) > 0.35 and absf(v.speed) > 10.0
 	# (The random sawtooth engine-rev blips are gone too — same complaint as
 	# the radio: they read as artificial chirps, not an engine.)
 	var speed_frac: float = clampf(absf(v.speed) / maxf(v.max_speed, 1.0), 0.0, 1.0)
@@ -1931,16 +1936,8 @@ func _update_car(v: Dictionary, dt: float) -> void:
 	var eng_strong: float = speed_frac * 0.08
 	var eng_weak: float = 0.18 if car_drifting else 0.0
 	Gamepad.set_engine(eng_weak, eng_strong)
-	var eff_turn := 0.0
-	if abs(v.speed) > 0.5:
-		var sgn := 1.0 if v.speed > 0.0 else -1.0
-		# Grip falls away with speed so the car doesn't whip around at 200 km/h;
-		# the handbrake claws some of that agility back for drifting.
-		var grip := 1.0 - 0.5 * speed_frac
-		if handbrake:
-			grip = minf(1.0, grip * 1.6)
-		eff_turn = turn * sgn * min(1.0, abs(v.speed) / 6.0) * grip
-		v.yaw += eff_turn * 1.8 * dt
+	# Body roll follows the real yaw rate now, not the stick.
+	var eff_turn: float = clampf(float(v.yaw_rate) / 1.8, -1.0, 1.0)
 
 	# Cosmetic weight transfer — lean out of corners, squat under throttle.
 	# Bikes lean INTO the turn instead, and much harder.
@@ -1955,15 +1952,15 @@ func _update_car(v: Dictionary, dt: float) -> void:
 		for hub in v.node.get_meta("front_wheels"):
 			hub.rotation.y = lerpf(hub.rotation.y, turn * 0.45, minf(1.0, dt * 10.0))
 
-	var dx: float = sin(v.yaw) * v.speed * dt
-	var dz: float = cos(v.yaw) * v.speed * dt
+	var dx: float = v.vel.x * dt
+	var dz: float = v.vel.y * dt
 	if not world.swept_collision(v.pos, v.pos + Vector3(dx, 0, 0), 1.2):
 		v.pos.x += dx
 	else:
 		_spawn_sparks(v.pos.x, 0.8, v.pos.z, 4)
 		Gamepad.pulse(0.5, clampf(absf(v.speed) * 0.03, 0.25, 1.0), 0.2)
 		v.hp -= abs(v.speed) * 0.3
-		v.speed *= -0.3
+		CarPhysics.hit_wall(v, 0)
 		AudioFX.hit()
 	if not world.swept_collision(v.pos, v.pos + Vector3(0, 0, dz), 1.2):
 		v.pos.z += dz
@@ -1971,8 +1968,9 @@ func _update_car(v: Dictionary, dt: float) -> void:
 		_spawn_sparks(v.pos.x, 0.8, v.pos.z, 4)
 		Gamepad.pulse(0.5, clampf(absf(v.speed) * 0.03, 0.25, 1.0), 0.2)
 		v.hp -= abs(v.speed) * 0.3
-		v.speed *= -0.3
+		CarPhysics.hit_wall(v, 1)
 		AudioFX.hit()
+	v.speed = v.vel.dot(Vector2(sin(v.yaw), cos(v.yaw)))
 	# Ride up and over the elevated river bridges.
 	v.pos.y = world.surface_height(v.pos.x, v.pos.z)
 	var forward := Vector2(sin(v.yaw), cos(v.yaw)) * 1.4
@@ -5941,6 +5939,8 @@ func _spawn_airport_aircraft() -> void:
 # Day / night
 # =====================================================================
 func _update_daynight() -> void:
+	# The city is always at night (requirement: night, rain, evening moods only).
+	GameState.time_min = NightMood.NIGHT_MINUTE
 	var t := (GameState.time_min - 360.0) / 1440.0 * TAU
 	var elev := sin(t)
 	var elev_angle := asin(clamp(elev, -1.0, 1.0))
@@ -5997,6 +5997,14 @@ func _update_daynight() -> void:
 		world.beacon_mat.emission_energy_multiplier = 0.6 + night_amt * 0.6 + sin(_now * 6.0) * 0.3
 	if world.sign_mat != null:
 		world.sign_mat.emission_energy_multiplier = 0.25 + night_amt * 0.6
+	NightMood.apply_sky(sky_mat)
+	env.fog_light_color = Color(0.16, 0.12, 0.24)
+	for l in world.lamp_lights:
+		NightMood.style_lamp(l)
+		l.light_energy = 4.5
+	if world.sign_mat != null:
+		world.sign_mat.emission_energy_multiplier = 2.4
+	world.window_mat.emission_energy_multiplier = 0.9
 
 
 # =====================================================================
@@ -6021,8 +6029,8 @@ func _update_camera(dt: float) -> void:
 		env.fog_density = 0.075
 		env.fog_sky_affect = 0.0
 	else:
-		env.fog_density = 0.00055
-		env.fog_sky_affect = 0.22
+		env.fog_density = NightMood.FOG_DENSITY
+		env.fog_sky_affect = 0.85
 	# Sniper scope: a progressive 0..1 ramp (NOT an instant snap) toward fully
 	# scoped-in, advancing while aiming with the sniper equipped and retreating
 	# the instant either condition drops (weapon switched, L2 released, put the
