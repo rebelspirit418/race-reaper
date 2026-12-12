@@ -6,6 +6,8 @@ Read `docs/DESIGN.md` for the full design.
 **`docs/REQUIREMENTS.md` (R1-R12) is binding for every change.** Rule constants: `Core/GameRules.cs`.
 
 ## Rules
+- NO primitive-drawn visible geometry: never use `GameObject.CreatePrimitive`, cubes or spheres for buildings, cars, people or props. Everything visible comes from real models in `Assets/ThirdParty/` (MIT / CC0 / CC BY only, listed in `CREDITS.md`). CI fails if the count of `CreatePrimitive` uses grows; it may only go down.
+- The pre-rebuild state is kept in the `old` branch.
 - All code, comments, identifiers and in-repo text in English. No personal data anywhere in the repo.
 - Project code lives in `Assets/_Project/`. Store assets go to `Assets/ThirdParty/` and are never edited in place.
 - Namespace root: `RaceReaper.*`, folder = namespace segment (Core, Vehicle, Heat, Player, Combat, Weapons, Hacking, Phone, World, Audio, Customization, Economy, Races, UI, Animation).

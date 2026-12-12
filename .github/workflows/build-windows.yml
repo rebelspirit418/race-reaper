@@ -33,6 +33,18 @@ jobs:
         with:
           lfs: true
 
+      - name: Block new primitive-drawn geometry
+        run: |
+          # Visible geometry must come from real models, not cubes/spheres.
+          # The old prototype still has BASELINE uses; the number may only go down.
+          BASELINE=37
+          COUNT=$(grep -rn "CreatePrimitive" Assets/_Project --include=*.cs | wc -l)
+          echo "CreatePrimitive uses: $COUNT (baseline $BASELINE)"
+          if [ "$COUNT" -gt "$BASELINE" ]; then
+            echo "::error::New CreatePrimitive geometry added. Use a model from Assets/ThirdParty instead."
+            exit 1
+          fi
+
       - uses: actions/cache@v4
         with:
           path: Library
