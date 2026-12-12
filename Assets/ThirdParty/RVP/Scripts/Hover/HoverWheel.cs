@@ -69,7 +69,7 @@ namespace RVP
         [System.NonSerialized]
         public bool canDetach;
         public Mesh wheelMeshLoose; // Mesh for detached wheel collider
-        public PhysicMaterial detachedWheelMaterial;
+        public PhysicsMaterial detachedWheelMaterial;
 
         void Start() {
             tr = transform;

@@ -194,8 +194,8 @@ namespace RVP
         Rigidbody detachedBody;
         MeshFilter detachFilter;
         MeshFilter detachTireFilter;
-        public PhysicMaterial detachedTireMaterial;
-        public PhysicMaterial detachedRimMaterial;
+        public PhysicsMaterial detachedTireMaterial;
+        public PhysicsMaterial detachedRimMaterial;
 
         void Start() {
             tr = transform;
