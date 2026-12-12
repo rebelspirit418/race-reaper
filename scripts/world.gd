@@ -717,7 +717,7 @@ func _append_gmc_curb(
 		var base_start := Vector3(inner_start.x, base_start_y, inner_start.y)
 		var base_end := Vector3(inner_end.x, base_end_y, inner_end.y)
 		for point in [base_start, base_end, top_inner_end, base_start, top_inner_end, top_inner_start]:
-			st.set_normal(outward)
+			st.set_normal(Vector3(outward.x, 0.0, outward.y))
 			st.add_vertex(point)
 		for point in [top_inner_start, top_outer_start, top_outer_end,
 				top_inner_start, top_outer_end, top_inner_end]:
@@ -864,6 +864,11 @@ func _gmc_segments_cross(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool
 	var road_t := offset.cross(water_direction) / denominator
 	var water_t := offset.cross(road_direction) / denominator
 	return road_t >= 0.0 and road_t <= 1.0 and water_t >= 0.0 and water_t <= 1.0
+
+
+func _gmc_ground_surface_height(x: float, z: float) -> float:
+	# Missing upstream helper: ground height at a map point.
+	return terrain_height(x, z)
 
 
 func _gmc_bridge_at(x: float, z: float) -> bool:
