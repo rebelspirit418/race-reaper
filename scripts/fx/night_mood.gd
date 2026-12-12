@@ -10,7 +10,7 @@ const FOG_DENSITY := 0.0042
 
 static func apply_environment(env: Environment) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.3
 	env.tonemap_white = 6.0
 
 	env.glow_enabled = true
@@ -42,7 +42,7 @@ static func apply_environment(env: Environment) -> void:
 	env.fog_height_density = 0.02
 
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.007
 	env.volumetric_fog_albedo = Color(0.75, 0.72, 0.85)
 	env.volumetric_fog_emission = Color(0.02, 0.012, 0.035)
 	env.volumetric_fog_length = 90.0

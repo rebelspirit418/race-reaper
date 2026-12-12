@@ -75,13 +75,13 @@ static func tag_layer(words: Array = TAG_WORDS, colors: Array = TAG_COLORS, seed
 		l.add_theme_font_override("font", fonts[rng.randi_range(0, fonts.size() - 1)])
 		l.add_theme_font_size_override("font_size", rng.randi_range(34, 96))
 		var c: Color = colors[rng.randi_range(0, colors.size() - 1)]
-		c.a = rng.randf_range(0.16, 0.34)
+		c.a = rng.randf_range(0.12, 0.26)
 		l.add_theme_color_override("font_color", c)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, c.a))
 		l.add_theme_constant_override("outline_size", 6)
 		l.rotation_degrees = rng.randf_range(-16.0, 12.0)
 		# Keep tags on the left and right thirds so the menu stays readable.
-		var side := 0.02 + rng.randf() * 0.26 if i % 2 == 0 else 0.68 + rng.randf() * 0.26
+		var side := 0.01 + rng.randf() * 0.12 if i % 2 == 0 else 0.78 + rng.randf() * 0.14
 		l.anchor_left = side
 		l.anchor_right = side
 		l.anchor_top = rng.randf_range(0.04, 0.9)
@@ -130,6 +130,7 @@ static func button(text: String, accent := Color("ff5a1f")) -> Button:
 	b.flat = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(380, 54)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_override("font", font(MENU_FONT))
 	b.add_theme_font_size_override("font_size", 34)
 	b.add_theme_color_override("font_color", Color(0.86, 0.84, 0.8))

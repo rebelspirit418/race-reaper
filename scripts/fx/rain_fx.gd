@@ -100,11 +100,11 @@ func _make_splashes() -> GPUParticles3D:
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color(0.7, 0.75, 0.85, 0.35)
+	mat.albedo_color = Color(0.7, 0.75, 0.85, 0.12)
 	mat.albedo_texture = _dot_texture()
 
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.09, 0.09)
+	quad.size = Vector2(0.05, 0.05)
 	quad.material = mat
 
 	var p := GPUParticles3D.new()
